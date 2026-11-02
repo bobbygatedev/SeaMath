@@ -42,7 +42,7 @@ namespace Gate.Dock.DockApp
       {
          public DockItemsRecord() { }
 
-         public readonly Simple<DockableCtrlRowDirectionEnum> TabDirection = new Simple<DockableCtrlRowDirectionEnum>(DockableCtrlRowDirectionEnum.left_2_right);
+         public readonly Simple<DockableRowDirection> TabDirection = new Simple<DockableRowDirection>(DockableRowDirection.left_2_right);
          public readonly Arry<TabRecord> Tabs = new Arry<TabRecord>();
          public readonly Arry<WidgetRecord> Widgets = new Arry<WidgetRecord>();
 
@@ -548,10 +548,6 @@ namespace Gate.Dock.DockApp
          public readonly Simple<string> Title = new Simple<string>();
 
          public readonly Simple<string> DocuName = new Simple<string>();
-
-         public readonly Simple<int> Width = new Simple<int>();
-
-         public readonly Simple<int> Height = new Simple<int>();
 
          public readonly Simple<string> ContentDescriptor = new Simple<string>();
       }

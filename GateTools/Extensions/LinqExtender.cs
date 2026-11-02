@@ -94,16 +94,33 @@
       }
 
       /// <summary>
-      /// 
+      /// First item of <paramref name="source"/> or <see cref="Crash"/>.
       /// </summary>
       /// <typeparam name="TSource"></typeparam>
       /// <param name="source"></param>
       /// <param name="predicate"></param>
       /// <returns></returns>
       /// <exception cref="Crash"></exception>
-      public static TSource FirstOrCrash<TSource>(this IEnumerable<TSource> source, Func<TSource, bool>? predicate = null)
+      public static TSource FirstOrCrash<TSource>(
+         this IEnumerable<TSource> source, Func<TSource, bool>? predicate = null)
       {
          var res = predicate != null? source.FirstOrDefault(predicate): source.FirstOrDefault();
+
+         return res != null ? res : throw new Crash();
+      }
+
+      /// <summary>
+      /// Last item of <paramref name="source"/> or <see cref="Crash"/>.
+      /// </summary>
+      /// <typeparam name="TSource"></typeparam>
+      /// <param name="source"></param>
+      /// <param name="predicate"></param>
+      /// <returns></returns>
+      /// <exception cref="Crash"></exception>
+      public static TSource LastOrCrash<TSource>(
+         this IEnumerable<TSource> source, Func<TSource, bool>? predicate = null)
+      {
+         var res = predicate != null ? source.LastOrDefault(predicate) : source.LastOrDefault();
 
          return res != null ? res : throw new Crash();
       }
@@ -119,5 +136,38 @@
 
       public static IEnumerable<TResult> SelectNotNull<TSource, TResult>(this IEnumerable<TSource> source, Func<TSource, TResult> selector) =>
          source.Select(selector).Where(t => t != null);
+
+      /// <summary>
+      /// Similar to Contains but using <see cref="object.ReferenceEquals(object?, object?)"/>  
+      /// </summary>
+      /// <typeparam name="TSource"></typeparam>
+      /// <param name="source"></param>
+      /// <param name="item"></param>
+      /// <returns></returns>
+      public static bool ContainsRef<TSource>(this IEnumerable<TSource> source, TSource item) => 
+         source.Any(i => ReferenceEquals(i, item));
+
+      /// <summary>
+      /// Equal to <see cref="System.Linq.Enumerable.ElementAtOrDefault{TSource}(IEnumerable{TSource}, Index)"/> 
+      /// but raises<see cref="Crash"/> if item is not found at <paramref name="index"/>
+      /// </summary>
+      /// <typeparam name="T"></typeparam>
+      /// <param name="source"></param>
+      /// <param name="index"></param>
+      /// <returns></returns>
+      public static T ElementAtOrCrash<T>(this IEnumerable<T?>? source, int index) where T : class =>
+         source.NnOrCrash().ElementAtOrDefault(index).NnOrCrash();
+
+      /// <summary>
+      /// Equal to <see cref="System.Linq.Enumerable.ElementAtOrDefault{TSource}(IEnumerable{TSource}, Index)"/> 
+      /// but raises<see cref="Crash"/> if item is not found at <paramref name="index"/>
+      /// Version for <see cref="ValueType"/>
+      /// </summary>
+      /// <typeparam name="T"></typeparam>
+      /// <param name="source"></param>
+      /// <param name="index"></param>
+      /// <returns></returns>
+      public static T ElementAtOrCrash<T>(this IEnumerable<T?>? source, int index) where T : struct =>
+         source.NnOrCrash().ElementAtOrDefault(index).NnOrCrash<T>();
    }
 }

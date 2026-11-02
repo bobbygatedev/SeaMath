@@ -28,16 +28,17 @@
       /// </summary>
       private void InitializeComponent()
       {
-         this.SuspendLayout();
+         SuspendLayout();
          // 
-         // DockCtrl
+         // DockableAreaCtrl
          // 
-         this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-         this.DoubleBuffered = true;
-         this.Name = "DockCtrl";
-         this.Size = new System.Drawing.Size(90, 133);
-         this.ResumeLayout(false);
+         AutoScaleDimensions = new SizeF(8F, 20F);
+         AutoScaleMode = AutoScaleMode.Font;
+         DoubleBuffered = true;
+         Margin = new Padding(4, 5, 4, 5);
+         Name = "DockableAreaCtrl";
+         Size = new Size(730, 205);
+         ResumeLayout(false);
 
       }
 
