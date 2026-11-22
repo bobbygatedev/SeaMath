@@ -70,7 +70,8 @@ namespace Gate.ToolsView.MenuCommand
       private void myDoInsertMenu(CmdMenu menu, int atIndex = -1)
       {
          var cap = $"{menu.Id}";
-         var row = CtrlListView.MthRowInsert(atIndex);
+         var row = atIndex >= 0 ? 
+            CtrlListView.MthRowInsert(atIndex) : CtrlListView.MthRowAdd();
 
          row.Cells[0].Text = cap;
          row.Tag = menu;
@@ -78,7 +79,8 @@ namespace Gate.ToolsView.MenuCommand
 
       private void myDoInsertRef(CmdMenu.Ref menuRef, int atIndex = -1)
       {
-         var row = CtrlListView.MthRowInsert(atIndex);
+         var row = atIndex >=0 ? 
+            CtrlListView.MthRowInsert(atIndex) : CtrlListView.MthRowAdd();
 
          row.Cells[0].Text = myDoGetMenuRefText(menuRef);
          row.Tag = menuRef;
@@ -216,15 +218,15 @@ namespace Gate.ToolsView.MenuCommand
       private void CtrlListView_OnRowSelected(object? sender, RowType row)
       {
          if (row == null) { OnMenuChanged?.Invoke(this, null, null); }
-         else if (PpCmdMainMenu != null)
+         else if (PpCmdMainMenu != null && row.Tag != null)
          {
-            PpSelectedMenuRef = row.Tag as CmdMenu.Ref ?? throw new Crash();
+            PpSelectedMenuRef = row.Tag.ConvertOrCrash<CmdMenu.Ref>();
             PpSelectedMenu = PpSelectedMenuRef.CmdMenu;
             OnMenuChanged?.Invoke(this, PpSelectedMenu, PpSelectedMenuRef);
          }
-         else
+         else if (row.Tag != null)
          {
-            PpSelectedMenu = row.Tag as CmdMenu ?? throw new Crash();
+            PpSelectedMenu = row.Tag.ConvertOrCrash<CmdMenu>();
             OnMenuChanged?.Invoke(this, PpSelectedMenu, null);
          }
       }

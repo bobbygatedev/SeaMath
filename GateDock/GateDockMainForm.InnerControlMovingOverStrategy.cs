@@ -1,10 +1,12 @@
 ﻿using Gate.Dock.DockTab;
 using Gate.Dock.DockWidget;
+using Gate.Dock.Properties;
 using Gate.Tools;
 using Gate.Tools.Extensions;
 using Gate.ToolsView.Dockable;
 using Gate.ToolsView.Extended;
 using Gate.ToolsView.Extensions;
+using static Gate.ToolsView.Extended.ExtendedRectMarkerForm;
 
 namespace Gate.Dock
 {
@@ -14,114 +16,28 @@ namespace Gate.Dock
       {
          public InnerControlMovingOverStrategy(GateDockMainForm mainForm) => MainForm = mainForm;
 
-         public abstract Control? GetSelectControl(Control movingOverControl, GateDockFloatContainerForm movingFloatForm, Point currentPos);
-
-         public abstract void Dock(Control movingOverControl, GateDockFloatContainerForm movingFloatForm, Point currentPos);
-
-         public abstract void MarkerMove(ExtendedRectMarkerForm markerForm, Control controlMovingFormIsOver, GateDockFloatContainerForm movingFloatForm, Point currentPos);
-
-         public GateDockMainForm MainForm { get; }
-
          public abstract class Specialized<CTR> : InnerControlMovingOverStrategy where CTR : Control
          {
             public Specialized(GateDockMainForm mainForm) : base(mainForm) { }
 
-            public override Control? GetSelectControl(Control movingOverControl, GateDockFloatContainerForm movingFloatForm, Point currentPos)
+            public override Control? GetSelectControl(
+               Control movingOverControl, GateDockFloatContainerForm movingFloatForm, Point screenCursorPos)
             {
-               var ctr_hie = new Control[] { movingOverControl }.Concat(movingOverControl.MthGetAnchestors()).ToArray();
-               var ctr = ctr_hie.FirstOrDefault(c => c is CTR) as CTR;
+               var ctr = movingOverControl.MthGetAnchestorsAndMe().OfType<CTR>().FirstOrDefault();
 
-               if (ctr != null) { ctr = myIsToSelect(ctr, movingFloatForm, currentPos) ? ctr : null; }
-
-               return ctr;
+               if (ctr != null) { return myIsToSelect(ctr, movingFloatForm, screenCursorPos) ? ctr : null; }
+               else { return ctr; }
             }
 
-            public override void Dock(Control movingOverControl, GateDockFloatContainerForm movingFloatForm, Point currentPos) => myDock((CTR)movingOverControl, movingFloatForm, currentPos);
+            public override void Dock(
+               Control movingOverControl, GateDockFloatContainerForm movingFloatForm, Point screenCursorPos, TargetType markerFormTarget) =>
+               myDock((CTR)movingOverControl, movingFloatForm, screenCursorPos, markerFormTarget);
 
-            protected abstract bool myIsToSelect(CTR movingOverControl, GateDockFloatContainerForm movingFloatForm, Point currentPos);
+            protected abstract bool myIsToSelect(
+               CTR movingOverControl, GateDockFloatContainerForm movingFloatForm, Point screenCursorPos);
 
-            protected abstract void myDock(CTR movingOverControl, GateDockFloatContainerForm movingFloatForm, Point currentPos);
-         }
-
-         public static class StateHelperWidgetAndGroup
-         {
-            public static GateDockWidgetStateFlags GetState(Control controlMovingFormIsOver, Point currentPos, out Rectangle? clientRectToTrace)
-            {
-               var dck_are = controlMovingFormIsOver.MthGetAnchestor<DockableAreaCtrl>();
-
-               if (dck_are != null)
-               {
-                  var dck_sta = myGetInState((dynamic)controlMovingFormIsOver);
-                  var pss = new GateDockWidgetStateFlags[] {
-                        GateDockWidgetStateFlags.left , GateDockWidgetStateFlags.right , GateDockWidgetStateFlags.up , GateDockWidgetStateFlags.down };
-
-                  foreach (var pos in pss)
-                  {
-                     if ((dck_sta & pos) != 0)
-                     {
-                        var css = myGetControls(dck_are, pos);
-
-                        if (css.Last() == controlMovingFormIsOver)
-                        {
-                           var rc_app_cli = myGetRectangle(controlMovingFormIsOver.ClientRectangle, myGetOpposite(pos));
-                           var rc_app_scr = controlMovingFormIsOver.RectangleToScreen(rc_app_cli);
-
-                           if (rc_app_scr.Contains(currentPos))
-                           {
-                              clientRectToTrace = rc_app_cli;
-
-                              return GateDockWidgetStateFlags.dock | pos;
-                           }
-                           else
-                           {
-                              clientRectToTrace = controlMovingFormIsOver.ClientRectangle;
-
-                              return GateDockWidgetStateFlags.group | pos;
-                           }
-                        }
-                     }
-                  }
-
-               }
-               else { throw new Crash(); }
-
-               clientRectToTrace = null;
-
-               return GateDockWidgetStateFlags.invisible;
-            }
-
-            private static GateDockWidgetStateFlags myGetInState(GateDockWidgetCtrl widget) => widget.PpDockState;
-            private static GateDockWidgetStateFlags myGetInState(GateDockWidgetGroupCtrl widgetGroup) => widgetGroup.PpDockState;
-            private static GateDockWidgetStateFlags myGetOutState(
-               GateDockWidgetGroupCtrl widgetGroup, GateDockWidgetStateFlags posFlag) => GateDockWidgetStateFlags.group | posFlag;
-            private static GateDockWidgetStateFlags myGetOutState(
-               GateDockWidgetCtrl widget, GateDockWidgetStateFlags posFlag) => 
-               GateDockWidgetStateFlags.dock | posFlag;
-
-            private static GateDockWidgetStateFlags myGetOpposite(GateDockWidgetStateFlags flags)
-            {
-               switch (flags & (GateDockWidgetStateFlags.left | GateDockWidgetStateFlags.right | GateDockWidgetStateFlags.up | GateDockWidgetStateFlags.down))
-               {
-                  case GateDockWidgetStateFlags.left: return GateDockWidgetStateFlags.right;
-                  case GateDockWidgetStateFlags.right: return GateDockWidgetStateFlags.left;
-                  case GateDockWidgetStateFlags.up: return GateDockWidgetStateFlags.down;
-                  case GateDockWidgetStateFlags.down: return GateDockWidgetStateFlags.up;
-                  default: throw new Crash();
-               }
-            }
-
-            private static Control[] myGetControls(DockableAreaCtrl dockableAreaCtrl, GateDockWidgetStateFlags pos)
-            {
-               switch (pos)
-               {
-                  case GateDockWidgetStateFlags.left: return dockableAreaCtrl.PpControlsDockedLeft;
-                  case GateDockWidgetStateFlags.right: return dockableAreaCtrl.PpControlsDockedRight;
-                  case GateDockWidgetStateFlags.up: return dockableAreaCtrl.PpControlsDockedUp;
-                  case GateDockWidgetStateFlags.down: return dockableAreaCtrl.PpControlsDockedDown;
-
-                  default: throw new Crash();
-               }
-            }
+            protected abstract void myDock(
+               CTR movingOverControl, GateDockFloatContainerForm movingFloatForm, Point screenCursorPos, TargetType markerFormTarget);
          }
 
          public class Widget : Specialized<GateDockWidgetCtrl>
@@ -129,38 +45,49 @@ namespace Gate.Dock
             public Widget(GateDockMainForm mainForm) : base(mainForm) { }
 
             public override void MarkerMove(
-               ExtendedRectMarkerForm markerForm, 
-               Control controlMovingFormIsOver, 
-               GateDockFloatContainerForm movingFloatForm, 
-               Point currentPos)
+               ExtendedRectMarkerForm markerForm,
+               Control controlMovingFormIsOver,
+               GateDockFloatContainerForm movingFloatForm,
+               Point screenCursorPos)
             {
-               StateHelperWidgetAndGroup.GetState(controlMovingFormIsOver, currentPos, out var rc);
+               var rc = myGetWidgetStateAndRect(controlMovingFormIsOver, screenCursorPos).screenRect;
 
                if (rc.HasValue)
                {
-                  markerForm.PpAssociatedControl = controlMovingFormIsOver;
-                  markerForm.PpAssociatedControlRectangle = rc;
+                  myAddIconForSingle(markerForm, true, rc);
+               }
+               else
+               {
+                  markerForm.PpTargetNum = 0;
                }
             }
 
-            protected override void myDock(GateDockWidgetCtrl movingOverWidget, GateDockFloatContainerForm movingFloatForm, Point currentPos)
+            protected override void myDock(
+               GateDockWidgetCtrl movingOverWidget,
+               GateDockFloatContainerForm movingFloatForm,
+               Point screenCursorPos,
+               TargetType markerFormTarget)
             {
-               var sta = StateHelperWidgetAndGroup.GetState(movingOverWidget, currentPos, out _);
+               var sta = myGetWidgetStateAndRect(movingOverWidget, screenCursorPos).stateFlags;
                var wdg = movingFloatForm.PpAssociatedWidget;
 
                if (wdg != null)
                {
                   if ((sta & GateDockWidgetStateFlags.group) != 0)
                   {
-                     var anc_mod = InnerDockHelper.GetAnchorFromDockState(movingOverWidget.PpDockState);
-
-                     MainForm.MthGroupWidgets(anc_mod, movingOverWidget.Size, movingOverWidget, wdg);
+                     MainForm.MthWidgetShow(
+                        wdg,
+                        movingOverWidget.PpDockState & ~GateDockWidgetStateFlags.dock |
+                           GateDockWidgetStateFlags.group);
                   }
                   else { MainForm.MthWidgetShow(wdg, sta); }
                }
             }
 
-            protected override bool myIsToSelect(GateDockWidgetCtrl movingOverWidget, GateDockFloatContainerForm movingFloatForm, Point currentPos) =>
+            protected override bool myIsToSelect(
+               GateDockWidgetCtrl movingOverWidget,
+               GateDockFloatContainerForm movingFloatForm,
+               Point screenCursorPos) =>
                movingFloatForm.PpAssociatedWidget != null && movingOverWidget.MthGetAnchestors().Any(c => c is DockableAreaCtrl);
          }
 
@@ -168,28 +95,37 @@ namespace Gate.Dock
          {
             public WidgetGroup(GateDockMainForm mainForm) : base(mainForm) { }
 
-            public override void MarkerMove(ExtendedRectMarkerForm markerForm, Control controlMovingFormIsOver, GateDockFloatContainerForm movingFloatForm, Point currentPos)
+            public override void MarkerMove(
+               ExtendedRectMarkerForm markerForm,
+               Control controlMovingFormIsOver,
+               GateDockFloatContainerForm movingFloatForm,
+               Point screenCursorPos)
             {
-               StateHelperWidgetAndGroup.GetState(controlMovingFormIsOver, currentPos, out var rc);
+               var rc = myGetWidgetStateAndRect(controlMovingFormIsOver, screenCursorPos).screenRect;
 
                if (rc.HasValue)
                {
-                  markerForm.PpAssociatedControl = controlMovingFormIsOver;
-                  markerForm.PpAssociatedControlRectangle = rc;
+                  myAddIconForSingle(markerForm, true, rc);
+               }
+               else
+               {
+                  markerForm.PpTargetNum = 0;
                }
             }
 
             protected override void myDock(
-               GateDockWidgetGroupCtrl movingOverWidget, GateDockFloatContainerForm movingFloatForm, Point currentPos)
+               GateDockWidgetGroupCtrl movingOverWidget,
+               GateDockFloatContainerForm movingFloatForm,
+               Point screenCursorPos,
+               TargetType markerFormTarget)
             {
-               var sta = StateHelperWidgetAndGroup.GetState(movingOverWidget, currentPos, out _);
+               var sta = myGetWidgetStateAndRect(movingOverWidget, screenCursorPos).stateFlags;
                var wdg = movingFloatForm.PpAssociatedWidget;
 
                if (wdg != null)
                {
                   if ((sta & GateDockWidgetStateFlags.group) != 0)
                   {
-
                      MainForm.MthWidgetHide(wdg);
                      movingOverWidget.MthWidgetAdd(wdg);
                   }
@@ -197,215 +133,361 @@ namespace Gate.Dock
                }
             }
 
-            protected override bool myIsToSelect(GateDockWidgetGroupCtrl movingOverGroup, GateDockFloatContainerForm movingFloatForm, Point currentPos) =>
+            protected override bool myIsToSelect(
+               GateDockWidgetGroupCtrl movingOverGroup, GateDockFloatContainerForm movingFloatForm, Point screenCursorPos) =>
                movingFloatForm.PpAssociatedWidget != null && movingOverGroup.MthGetAnchestors().Any(c => c is DockableAreaCtrl);
          }
 
+         /// <summary>
+         /// Strategy when floating pass over a docking 
+         /// </summary>
          public class DocuTab : Specialized<GateDockTabCtrl>
          {
             public DocuTab(GateDockMainForm mainForm) : base(mainForm) { }
 
-            private enum DockingActionEnum
-            {
-               none = 0,
-               new_doc_in_tab,
-               new_tab_right,
-               new_tab_down
-            }
-
-            private DockingActionEnum myGetDockingAction(
-               GateDockTabCtrl movingOverDocuTab, Point cursorPos, out Rectangle? selectedRectangle)
-            {
-               var rc = movingOverDocuTab.ClientRectangle;
-               var is_dck = movingOverDocuTab.PpState == GateDockTabStateEnum.docked;
-               var dir_eff = MainForm.CtrlDockArea.PpCenterDirectionEffective;
-               var ctr_pos = movingOverDocuTab.Parent.NnOrCrash().PointToClient(cursorPos);
-               var dwn_rc = new Rectangle(0, (int)(rc.Height * 0.8), rc.Width, (int)(rc.Height * 0.2));
-               var rgt_rc = new Rectangle((int)(rc.Width * 0.8), 0, (int)(rc.Width * 0.2), rc.Height);
-
-               selectedRectangle = null;
-
-               if (is_dck &&
-                  (!dir_eff.HasValue || dir_eff.Value == DockableRowDirection.left_2_right) &&
-                  dwn_rc.Contains(ctr_pos))
-               {
-                  selectedRectangle = dwn_rc;
-
-                  return DockingActionEnum.new_tab_down;
-               }
-               else if (is_dck && (
-                  !dir_eff.HasValue ||
-                  dir_eff.Value == DockableRowDirection.up_2_down) && rgt_rc.Contains(ctr_pos))
-               {
-                  selectedRectangle = rgt_rc;
-
-                  return DockingActionEnum.new_tab_right;
-               }
-               else { return DockingActionEnum.new_doc_in_tab; }
-            }
-
             public override void MarkerMove(
-               ExtendedRectMarkerForm markerForm, 
-               Control controlMovingFormIsOver, 
-               GateDockFloatContainerForm movingFloatForm, 
-               Point currentPos)
+               ExtendedRectMarkerForm markerForm,
+               Control movingOverTab,
+               GateDockFloatContainerForm movingFloatForm,
+               Point screenCursorPos)
             {
-               myGetDockingAction((GateDockTabCtrl)controlMovingFormIsOver, currentPos, out var sel_rc);
-               markerForm.PpAssociatedControl = controlMovingFormIsOver;
-               markerForm.PpAssociatedControlRectangle = sel_rc;
+               var is_wdg = movingFloatForm.PpAssociatedWidget != null;
+               var ctr_dok_are = movingOverTab.MthGetAnchestor<DockableAreaCtrl>();
+
+               markerForm.PpAssociatedControl = movingOverTab;
+
+               if (ctr_dok_are == null)
+               {
+                  /// moving over a floating <see cref="GateDockTabCtrl"/>
+                  var tab = movingOverTab.ConvertOrCrash<GateDockTabCtrl>();
+
+                  myAddIconForSingle(markerForm, false, tab.GetScreenRect());
+               }
+               else
+               {
+                  /// moving over <see cref="DockableAreaCtrl"/> of <see cref="GateDockMainForm"/>
+                  var tup = myGetMarkerTuple(screenCursorPos, ctr_dok_are);
+                  // is last tab
+                  var is_lst_tab =
+                     ReferenceEquals(
+                     ctr_dok_are.PpSlotsAll.LastOrCrash(
+                        s => s.Control != null &&
+                           s.AnchorMode == DockableAreaCtrlSlotAnchorModeEnum.center).Control,
+                     movingOverTab);
+
+                  var is_l_2_r = ctr_dok_are.PpCenterDirectionEffective == DockableRowDirection.left_2_right;
+                  var is_u_2_d = ctr_dok_are.PpCenterDirectionEffective ==
+                     DockableRowDirection.up_2_down;
+                  var is_r_d =
+                     tup.stateFlags == GateDockWidgetStateFlags.right ||
+                     tup.stateFlags == GateDockWidgetStateFlags.down;
+
+                  //is a valid direction for tabbing 
+                  var is_new_tab =
+                     is_lst_tab && (
+                        !ctr_dok_are.PpCenterDirectionEffective.HasValue && is_r_d ||
+                        tup.stateFlags == GateDockWidgetStateFlags.right && is_l_2_r ||
+                        tup.stateFlags == GateDockWidgetStateFlags.down && is_u_2_d);
+
+                  if (tup.rect == null)
+                  {
+                     return;
+                  }
+                  else if (is_wdg)
+                  {
+                     if (is_new_tab)
+                     {
+                        myAddIconForTabAndDock(markerForm, tup.rect);
+                     }
+                     else if (tup.stateFlags != GateDockWidgetStateFlags.tabbed)
+                     {
+                        myAddIconForSingle(markerForm, true, tup.rect);
+                     }
+                     else
+                     {
+                        myAddIconForSingle(markerForm, is_wdg, movingOverTab.GetScreenRect());
+                     }
+                  }
+                  else //tab
+                  {
+                     if (is_new_tab)
+                     {
+                        myAddIconForSingle(markerForm, false, tup.rect, true);
+                     }
+                     else
+                     {
+                        myAddIconForSingle(markerForm, false, movingOverTab.GetScreenRect());
+                     }
+                  }
+               }
             }
 
             protected override void myDock(
-               GateDockTabCtrl movingOverTab, GateDockFloatContainerForm movingFloatForm, Point currentPos)
+               GateDockTabCtrl movingOverTab,
+               GateDockFloatContainerForm movingFloatForm,
+               Point screenCursorPos,
+               TargetType markerFormTarget)
             {
-               var dck_act = myGetDockingAction(movingOverTab, currentPos, out _);
+               var ass_ctr = movingFloatForm.PpAssociatedControl.NnOrCrash();
+               var is_wdg = movingFloatForm.PpAssociatedWidget != null;
+               var ctr_dok_are = movingOverTab.MthGetAnchestor<DockableAreaCtrl>();
 
-               Control[] cts_2_mov;
-
-               //removes old widget/tabs
-               switch (dck_act)
+               if (ctr_dok_are == null)
                {
-                  case DockingActionEnum.new_doc_in_tab:
-                  case DockingActionEnum.new_tab_right:
-                  case DockingActionEnum.new_tab_down:
-                     if (movingFloatForm.PpAssociatedTabCtrl != null)
-                     {
-                        cts_2_mov = movingFloatForm.PpAssociatedTabCtrl.PpAllControls;
+                  ///moving over a floating <see cref="GateDockTabCtrl"/>
+                  var tab = movingOverTab.ConvertOrCrash<GateDockTabCtrl>();
+                  var cts = ass_ctr is GateDockWidgetCtrl wdg ?
+                     [wdg] : ass_ctr.ConvertOrCrash<GateDockTabCtrl>().PpAllControls;
 
-                        foreach (var doc in cts_2_mov) { MainForm.myTabPageHandling.DocuForceControlOrWidgetClose(doc); }
-                     }
-                     else if (movingFloatForm.PpAssociatedWidget != null)
-                     {
-                        cts_2_mov = new Control[] { movingFloatForm.PpAssociatedWidget };
-                        MainForm.MthWidgetHide(movingFloatForm.PpAssociatedWidget);
-                     }
-                     else { throw new Crash(); }
-                     break;
-
-                  case DockingActionEnum.none: default: throw new Crash();
+                  MainForm.MthTabPageMove(cts, tab);
                }
-
-               switch (dck_act)
+               else
                {
-                  case DockingActionEnum.new_doc_in_tab:
-                     foreach (var ctr in cts_2_mov) { movingOverTab.MthWidgetOrTabPageAdd(ctr); }
-                     break;
+                  /// <see cref="TargetType.Tag"/> is used to signal a new tab is to create
+                  var is_tab_new = markerFormTarget.Tag.ConvertOrCrash<bool>();
+                  var tup = myGetMarkerTuple(screenCursorPos, ctr_dok_are);
+                  var flg = tup.stateFlags != GateDockWidgetStateFlags.tabbed ?
+                     tup.stateFlags | GateDockWidgetStateFlags.dock : tup.stateFlags;
+                  var flg_dir = (flg & GateDockWidgetStateFlags.down) ==
+                              GateDockWidgetStateFlags.down ? DockableRowDirection.up_2_down : DockableRowDirection.left_2_right;
 
-                  case DockingActionEnum.new_tab_right:
-                  case DockingActionEnum.new_tab_down:
-                     if (movingOverTab.PpState == GateDockTabStateEnum.docked)
+                  if (is_wdg)
+                  {
+                     if (is_tab_new)
                      {
-                        var dir = dck_act == DockingActionEnum.new_tab_right ?
-                           DockableRowDirection.left_2_right : DockableRowDirection.up_2_down;
-
-                        MainForm.myTabPageHandling.TabWidgetOrDocuDocked(cts_2_mov, movingOverTab, dir);
+                        //adding new tab with the widget
+                        MainForm.MthTabAdd([ass_ctr], GateDockTabStateEnum.docked, flg_dir);
+                        MainForm.PpTabPageCurrent = ass_ctr;
                      }
-                     else { throw new Crash(); }
-                     break;
+                     else if (flg == GateDockWidgetStateFlags.tabbed)
+                     {
+                        //simply put at current tab
+                        MainForm.MthTabPageMove([ass_ctr], movingOverTab);
+                        MainForm.PpTabPageCurrent = ass_ctr;
+                     }
+                     else
+                     {
+                        MainForm.MthWidgetShow(ass_ctr.ConvertOrCrash<GateDockWidgetCtrl>(), flg);
+                     }
+                  }
+                  else if (is_tab_new)
+                  {
+                     // float tab controls can contain more than 1 control
+                     var cts = ass_ctr.ConvertOrCrash<GateDockTabCtrl>().PpAllControls;
 
-                  case DockingActionEnum.none: default: throw new Crash();
+                     movingOverTab.MthWidgetOrTabPageRemove(cts);
+
+                     var tab = MainForm.MthTabAdd(cts, GateDockTabStateEnum.docked, flg_dir);
+
+                     MainForm.PpTabPageCurrent = cts.FirstOrCrash();
+                  }
+                  else
+                  {
+                     var cts = ass_ctr.ConvertOrCrash<GateDockTabCtrl>().PpAllControls;
+
+                     MainForm.MthTabPageMove(cts, movingOverTab);
+                     MainForm.PpTabPageCurrent = cts.FirstOrCrash();
+                  }
                }
             }
 
-            protected override bool myIsToSelect(GateDockTabCtrl movingOverTab, GateDockFloatContainerForm movingFloatForm, Point currentPos) => true;
-         }
-
-         private static Rectangle myGetRectangle(Rectangle clientRect, GateDockWidgetStateFlags flags)
-         {
-            if ((flags & GateDockWidgetStateFlags.left) != 0) { return new Rectangle(clientRect.Left, clientRect.Top, (int)(clientRect.Width * 0.2), clientRect.Height); }
-            else if ((flags & GateDockWidgetStateFlags.right) != 0) { return new Rectangle(clientRect.Left + (int)(clientRect.Width * 0.8), clientRect.Top, (int)(clientRect.Width * 0.2), clientRect.Height); }
-            else if ((flags & GateDockWidgetStateFlags.up) != 0) { return new Rectangle(clientRect.Left, clientRect.Top, clientRect.Width, (int)(clientRect.Height * 0.2)); }
-            else if ((flags & GateDockWidgetStateFlags.down) != 0) { return new Rectangle(clientRect.Left, clientRect.Top + (int)(clientRect.Height * 0.8), clientRect.Width, (int)(clientRect.Height * 0.2)); }
-            else { throw new Crash(); }
+            protected override bool myIsToSelect(
+               GateDockTabCtrl movingOverTab, GateDockFloatContainerForm movingFloatForm, Point screenCursorPos) => true;
          }
 
          public class DockAreaOnly : Specialized<DockableAreaCtrl>
          {
             public DockAreaOnly(GateDockMainForm mainForm) : base(mainForm) { }
 
-            private Rectangle? myGetSelectionRectangle(
-               DockableAreaCtrl controlMovingFormIsOver, Point currentPos, GateDockFloatContainerForm movingFloatForm, out GateDockWidgetStateFlags widgetStateFlags)
+            public override void MarkerMove(
+               ExtendedRectMarkerForm markerForm,
+               Control controlMovingFormIsOver,
+               GateDockFloatContainerForm movingFloatForm,
+               Point screenCursorPos)
+            {
+               var tup = myGetMarkerRect(
+                  controlMovingFormIsOver.ConvertOrCrash<DockableAreaCtrl>(),
+                  screenCursorPos,
+                  movingFloatForm);
+
+               myAddIconForSingle(
+                  markerForm,
+                  tup.stateFlags != GateDockWidgetStateFlags.tabbed,
+                  tup.rect.NnOrCrash());
+            }
+
+            protected override void myDock(
+               DockableAreaCtrl movingDockableAreaCtr,
+               GateDockFloatContainerForm movingFloatForm,
+               Point screenCursorPos,
+               TargetType markerFormTarget)
             {
                if (movingFloatForm.PpAssociatedTabCtrl != null)
                {
-                  if (MainForm.myTabPageHandling.TabWidgets.Length == 0)
-                  {
-                     widgetStateFlags = GateDockWidgetStateFlags.tabbed;
-
-                     return MainForm.CtrlDockArea.PpCenterRectangleScreen;
-                  }
-               }
-               else if (movingFloatForm.PpAssociatedWidget != null) { return myGetClientRectangle(currentPos, controlMovingFormIsOver, out widgetStateFlags); }
-               else { throw new Crash(); }
-
-               widgetStateFlags = GateDockWidgetStateFlags.invisible;
-
-               return null;
-            }
-
-            private Rectangle? myGetClientRectangle(Point currentPos, DockableAreaCtrl controlMovingFormIsOver, out GateDockWidgetStateFlags widgetStateFlags)
-            {
-               var rc_cli = controlMovingFormIsOver.ClientRectangle;
-               var dct_dck = new Dictionary<GateDockWidgetStateFlags, int>();
-
-               dct_dck[GateDockWidgetStateFlags.dock_left] = MainForm.CtrlDockArea.PpControlsDockedLeft.Length;
-               dct_dck[GateDockWidgetStateFlags.dock_right] = MainForm.CtrlDockArea.PpControlsDockedRight.Length;
-               dct_dck[GateDockWidgetStateFlags.dock_up] = MainForm.CtrlDockArea.PpControlsDockedUp.Length;
-               dct_dck[GateDockWidgetStateFlags.dock_down] = MainForm.CtrlDockArea.PpControlsDockedDown.Length;
-
-               foreach (var flg in dct_dck.Keys)
-               {
-                  if (dct_dck[widgetStateFlags = flg] == 0)
-                  {
-                     var rc = myGetRectangle(rc_cli, flg);
-
-                     if (controlMovingFormIsOver.RectangleToScreen(rc).Contains(currentPos)) { return rc; }
-                  }
-               }
-
-               var rc_dck_scr = controlMovingFormIsOver.PpCenterRectangleScreen;
-               var rc_dck_cli = controlMovingFormIsOver.RectangleToClient(rc_dck_scr);
-
-               if (rc_dck_scr.Contains(currentPos))
-               {
-                  widgetStateFlags = GateDockWidgetStateFlags.tabbed;
-
-                  return rc_dck_cli;
-               }
-               else
-               {
-                  widgetStateFlags = GateDockWidgetStateFlags.invisible;
-
-                  return null;
-               }
-            }
-
-            public override void MarkerMove(ExtendedRectMarkerForm markerForm, Control controlMovingFormIsOver, GateDockFloatContainerForm movingFloatForm, Point currentPos)
-            {
-               var sel_rc = myGetSelectionRectangle((DockableAreaCtrl)controlMovingFormIsOver, currentPos, movingFloatForm, out _);
-
-               markerForm.PpAssociatedControl = controlMovingFormIsOver;
-               markerForm.PpAssociatedControlRectangle = sel_rc;
-            }
-
-            protected override void myDock(DockableAreaCtrl movingDockableAreaCtr, GateDockFloatContainerForm movingFloatForm, Point currentPos)
-            {
-               var wdg_flg = GateDockWidgetStateFlags.invisible;
-               var sel_rc = myGetSelectionRectangle(movingDockableAreaCtr, currentPos, movingFloatForm, out wdg_flg);
-
-               if (movingFloatForm.PpAssociatedTabCtrl != null)
-               {
-                  MainForm.myTabPageHandling.TabChangeState(movingFloatForm.PpAssociatedTabCtrl, GateDockTabStateEnum.docked);
+                  MainForm.MthTapPagesUnfloat(movingFloatForm.PpAssociatedTabCtrl.PpAllControls);
                }
                else if (movingFloatForm.PpAssociatedWidget != null)
                {
-                  MainForm.MthWidgetShow(movingFloatForm.PpAssociatedWidget, wdg_flg, null);
+                  var tup = myGetMarkerRect(movingDockableAreaCtr, screenCursorPos, movingFloatForm);
+                  var flg = 
+                     tup.stateFlags != GateDockWidgetStateFlags.tabbed ?
+                        (GateDockWidgetStateFlags.dock | tup.stateFlags) : 
+                        GateDockWidgetStateFlags.tabbed;
+
+                  MainForm.MthWidgetShow(movingFloatForm.PpAssociatedWidget, flg);
                }
                else { throw new Crash(); }
             }
 
-            protected override bool myIsToSelect(DockableAreaCtrl movingOverControl, GateDockFloatContainerForm movingFloatForm, Point currentPos) =>
-               myGetSelectionRectangle(movingOverControl, currentPos, movingFloatForm, out _).HasValue;
+            protected override bool myIsToSelect(
+               DockableAreaCtrl movingOverControl, GateDockFloatContainerForm movingFloatForm, Point screenCursorPos) =>
+               myGetMarkerRect(movingOverControl, screenCursorPos, movingFloatForm).rect.HasValue;
+
+            private (GateDockWidgetStateFlags stateFlags, Rectangle? rect) myGetMarkerRect(
+               DockableAreaCtrl dockCtrlMovingFormIsOver,
+               Point screenCursorPos,
+               GateDockFloatContainerForm movingFloatForm)
+            {
+               var tup = myGetMarkerTuple(screenCursorPos, dockCtrlMovingFormIsOver);
+               var is_wdg = movingFloatForm.PpAssociatedWidget != null;
+
+               if (is_wdg)
+               {
+                  if (tup.stateFlags != GateDockWidgetStateFlags.tabbed)
+                  {
+                     return (tup.stateFlags | GateDockWidgetStateFlags.dock, tup.rect);
+                  }
+                  else
+                  {
+                     return tup;
+                  }
+               }
+               else if (tup.stateFlags == GateDockWidgetStateFlags.tabbed)
+               {
+                  return tup;
+               }
+               else
+               {
+                  return (GateDockWidgetStateFlags.invisible, null);
+               }
+            }
+         }
+
+         public abstract Control? GetSelectControl(Control movingOverControl, GateDockFloatContainerForm movingFloatForm, Point screenCursorPos);
+
+         public abstract void Dock(
+            Control movingOverControl,
+            GateDockFloatContainerForm movingFloatForm,
+            Point screenCursorPos,
+            TargetType markerFormTarget);
+
+         public abstract void MarkerMove(
+            ExtendedRectMarkerForm markerForm, Control controlMovingFormIsOver, GateDockFloatContainerForm movingFloatForm, Point screenCursorPos);
+
+         public GateDockMainForm MainForm { get; }
+
+         /// <summary>
+         /// Returns a tuple  left-right-up-down rectangle of <see cref="DockableAreaCtrl"/> or (invisible,null)
+         /// </summary>
+         /// <param name="screenCursorPos">Cursor position in screen coordinates</param>
+         /// <param name="dockableAreaCtrl"><see cref="DockableAreaCtrl"/> </param>
+         /// <returns> 
+         /// tuple indicating
+         /// <see cref="GateDockWidgetStateFlags.left"/>,
+         /// <see cref="GateDockWidgetStateFlags.right"/>,
+         /// <see cref="GateDockWidgetStateFlags.up"/>,
+         /// <see cref="GateDockWidgetStateFlags.dock"/>,
+         /// <see cref="GateDockWidgetStateFlags.invisible"/>,
+         /// <see cref="GateDockWidgetStateFlags.tabbed"/>,
+         /// + <see cref="Rectangle"/> of marker's screen area
+         /// </returns>
+         private static (GateDockWidgetStateFlags stateFlags, Rectangle? rect) myGetMarkerTuple(
+            Point screenCursorPos,
+            DockableAreaCtrl dockableAreaCtrl)
+         {
+            foreach (var flg in new[] {
+                  GateDockWidgetStateFlags.left,
+                  GateDockWidgetStateFlags.right ,
+                  GateDockWidgetStateFlags.up,
+                  GateDockWidgetStateFlags.down})
+            {
+               var scr_rc = myGetBoardRectangle(dockableAreaCtrl.PpCenterRectangleScreen, flg);
+
+               if (scr_rc.Contains(screenCursorPos)) { return (flg, scr_rc); }
+            }
+
+            var rc_dck_scr = dockableAreaCtrl.PpCenterRectangleScreen;
+
+            if (rc_dck_scr.Contains(screenCursorPos)) { return (GateDockWidgetStateFlags.tabbed, rc_dck_scr); }
+            else { return (GateDockWidgetStateFlags.invisible, null); }
+         }
+
+         /// <summary>
+         /// Returns board rectangle from <paramref name="rect"/> basing on <paramref name="flags"/>
+         /// </summary>
+         /// <param name="rect"></param>
+         /// <param name="flags">Shall be 
+         /// <see cref="GateDockWidgetStateFlags.up"/>,
+         /// <see cref="GateDockWidgetStateFlags.down"/>,
+         /// <see cref="GateDockWidgetStateFlags.left"/>,
+         /// <see cref="GateDockWidgetStateFlags.right"/> otw <see cref="Crash"/> 
+         /// </param>
+         /// <returns></returns>
+         /// <exception cref="Crash"></exception>
+         private static Rectangle myGetBoardRectangle(Rectangle rect, GateDockWidgetStateFlags flags)
+         {
+            if ((flags & GateDockWidgetStateFlags.left) != 0) { return new Rectangle(rect.Left, rect.Top, (int)(rect.Width * 0.2), rect.Height); }
+            else if ((flags & GateDockWidgetStateFlags.right) != 0) { return new Rectangle(rect.Left + (int)(rect.Width * 0.8), rect.Top, (int)(rect.Width * 0.2), rect.Height); }
+            else if ((flags & GateDockWidgetStateFlags.up) != 0) { return new Rectangle(rect.Left, rect.Top, rect.Width, (int)(rect.Height * 0.2)); }
+            else if ((flags & GateDockWidgetStateFlags.down) != 0) { return new Rectangle(rect.Left, rect.Top + (int)(rect.Height * 0.8), rect.Width, (int)(rect.Height * 0.2)); }
+            else { throw new Crash(); }
+         }
+
+
+         private static (GateDockWidgetStateFlags stateFlags, Rectangle? screenRect)
+            myGetWidgetStateAndRect(Control controlMovingFormIsOver, Point screenCursorPos)
+         {
+            var dck_ctr = controlMovingFormIsOver.MthGetAnchestor<DockableAreaCtrl>().NnOrCrash();
+            var scr_rc =
+               controlMovingFormIsOver.Parent.NnOrCrash().
+               RectangleToScreen(controlMovingFormIsOver.ClientRectangle);
+
+            switch (dck_ctr.MthGetAnchorFromControl(controlMovingFormIsOver))
+            {
+               case DockableAreaCtrlSlotAnchorModeEnum.left: return (GateDockWidgetStateFlags.group_left, scr_rc);
+               case DockableAreaCtrlSlotAnchorModeEnum.right: return (GateDockWidgetStateFlags.group_right, scr_rc);
+               case DockableAreaCtrlSlotAnchorModeEnum.up: return (GateDockWidgetStateFlags.group_up, scr_rc);
+               case DockableAreaCtrlSlotAnchorModeEnum.down: return (GateDockWidgetStateFlags.group_down, scr_rc);
+               case DockableAreaCtrlSlotAnchorModeEnum.none:
+               case DockableAreaCtrlSlotAnchorModeEnum.center:
+               default: throw new Crash();
+            }
+         }
+
+         private static void myAddIconForSingle(
+            ExtendedRectMarkerForm markerForm,
+            bool isForDocking,
+            Rectangle? screenRect,
+            bool isNewTab = false)
+         {
+            if (isNewTab && isForDocking) { throw new Crash(); }
+
+            markerForm.PpTargetNum = 1;
+            markerForm.PpTargets.FirstOrCrash().Image = isForDocking ? Resources.Docking : Resources.Tabbing;
+            markerForm.PpTargets.FirstOrCrash().Tag = isNewTab;
+            markerForm.PpAssociatedControlScreenRectangle = screenRect;
+            markerForm.Refresh();
+         }
+
+         private static void myAddIconForTabAndDock(ExtendedRectMarkerForm markerForm, Rectangle? screenRect)
+         {
+            markerForm.PpTargetNum = 2;
+            markerForm.PpAssociatedControlScreenRectangle = screenRect;
+            markerForm.PpTargets.ElementAtOrCrash(0).Image = Resources.Docking;
+            markerForm.PpTargets.ElementAtOrCrash(0).Tag = false;
+            markerForm.PpTargets.ElementAtOrCrash(1).Image = Resources.Tabbing;
+            markerForm.PpTargets.ElementAtOrCrash(1).Tag = true;
+            markerForm.Refresh();
          }
       }
    }

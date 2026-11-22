@@ -110,7 +110,11 @@ namespace Gate.Dock
       /// <summary>
       /// Associated widget if form is associated to widget.
       /// </summary>
-      public GateDockWidgetCtrl? PpAssociatedWidget => this.MthGetNephew<GateDockWidgetCtrl>();
+      /// <remarks>If <see cref="GateDockWidgetCtrl"/> is placed inside a 
+      /// <see cref="GateDockTabCtrl"/> will return null. </remarks>
+      public GateDockWidgetCtrl? PpAssociatedWidget => 
+         PpAssociatedTabCtrl == null ? 
+         this.MthGetNephew<GateDockWidgetCtrl>() : null;
 
       /// <summary>
       /// 
@@ -125,13 +129,22 @@ namespace Gate.Dock
       /// <summary>
       /// 
       /// </summary>
-      public bool PpIsInTaskBar { get => myFormFeatureCustomCaptionResizeAndTrack.IsInTaskBar; set => myFormFeatureCustomCaptionResizeAndTrack.IsInTaskBar = value; }
+      public bool PpIsInTaskBar
+      {
+         get => myFormFeatureCustomCaptionResizeAndTrack.IsInTaskBar;
+         set => myFormFeatureCustomCaptionResizeAndTrack.IsInTaskBar = value;
+      }
+
+      /// <summary>
+      /// Added for avoiding assigning twice <see cref="CustomCaptionCtrl.PpFormBound"/>
+      /// </summary>
+      public CustomCaptionCtrl? PpCaptionControl { get; private set; }
 
       /// <summary>
       /// 
       /// </summary>
       /// <param name="captionRelLocation">Relative to caption location where mouse points while tracking (if null or outside caption bounds center caption is set).</param>
-      public void MthStartTracking(Point? captionRelLocation = null) => 
+      public void MthStartTracking(Point? captionRelLocation = null) =>
          myFormFeatureCustomCaptionResizeAndTrack.TrackStart(captionRelLocation);
 
       protected override void OnClosing(CancelEventArgs e)
@@ -170,13 +183,24 @@ namespace Gate.Dock
 
       private void MyObservableChild_OnControlRemoved(Control control)
       {
-         if (control is CustomCaptionCtrl cap) { cap.PpFormBound = null; }
+         if (ReferenceEquals(PpCaptionControl, control))
+         {
+            PpCaptionControl.PpFormBound = null;
+         }
       }
 
       private void MyObservableChild_OnControlAdded(Control control)
       {
-         if (control is GateDockWidgetCtrl) { myFormFeatureCustomCaptionResizeAndTrack.IsAeroSnapEnable = false; }
-         else if (control is CustomCaptionCtrl cap) { cap.PpFormBound = this; }
+         ///in case i'm adding a widget and control is not in tab-control mode
+         if (control is GateDockWidgetCtrl && PpAssociatedTabCtrl == null)
+         {
+            myFormFeatureCustomCaptionResizeAndTrack.IsAeroSnapEnable = false;
+         }
+         else if (control is CustomCaptionCtrl cap && PpCaptionControl == null)
+         {
+            PpCaptionControl = cap;
+            cap.PpFormBound = this;
+         }
 
          if (PpMainFrm != null) { Icon = PpMainFrm.Icon; }
       }

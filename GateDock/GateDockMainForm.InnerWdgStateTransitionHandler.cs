@@ -73,8 +73,7 @@ namespace Gate.Dock
             public abstract void HandlerCleanup(
                WidgetState stateOnSetup, 
                GateDockMainForm mainForm, 
-               GateDockWidgetCtrl widget, 
-               ref Point? floatLocation);
+               GateDockWidgetCtrl widget);
 
             /// <summary>
             /// State setup: called whenever widget is going to enter into this state.
@@ -130,19 +129,18 @@ namespace Gate.Dock
                {
                   //common settings
                   myHandlerShow(stateOnCleanup, mainForm, widget, floatLocation);
-                  myCommonOnAfterShow(stateOnCleanup, mainForm, widget, floatLocation);
+                  myCommonOnAfterShow(stateOnCleanup, mainForm, widget);
                }
 
                public sealed override void HandlerCleanup(
                   WidgetState stateOnSetup, 
                   GateDockMainForm mainForm, 
-                  GateDockWidgetCtrl widget, 
-                  ref Point? floatLocation)
+                  GateDockWidgetCtrl widget)
                {
                   //common de-settings
                   widget.MthSaveLast();
-                  myHandlerHide(stateOnSetup, mainForm, widget, ref floatLocation);
-                  myCommonOnAfterHide(stateOnSetup, mainForm, widget, ref floatLocation);
+                  myHandlerHide(stateOnSetup, mainForm, widget);
+                  myCommonOnAfterHide(stateOnSetup, mainForm, widget);
                }
 
                protected abstract void myHandlerShow(
@@ -154,21 +152,18 @@ namespace Gate.Dock
                protected abstract void myHandlerHide(
                   WidgetState stateOnSetup, 
                   GateDockMainForm mainForm, 
-                  GateDockWidgetCtrl widget, 
-                  ref Point? floatLocation);
+                  GateDockWidgetCtrl widget);
 
                protected virtual void myCommonOnAfterShow(
                   WidgetState stateOnCleanup, 
                   GateDockMainForm mainForm, 
-                  GateDockWidgetCtrl widget, 
-                  Point? floatLocation) =>
+                  GateDockWidgetCtrl widget) =>
                   widget.MthBringWidget2Front();
 
                protected virtual void myCommonOnAfterHide(
                   WidgetState stateOnSetup, 
                   GateDockMainForm mainForm, 
-                  GateDockWidgetCtrl widget, 
-                  ref Point? floatLocation) { }
+                  GateDockWidgetCtrl widget) { }
             }
 
             public class Invisible : WidgetState
@@ -178,8 +173,7 @@ namespace Gate.Dock
                public override void HandlerCleanup(
                   WidgetState stateOnSetup, 
                   GateDockMainForm mainForm, 
-                  GateDockWidgetCtrl widget, 
-                  ref Point? floatLocation)
+                  GateDockWidgetCtrl widget)
                {
                }
 
@@ -211,8 +205,7 @@ namespace Gate.Dock
                protected override void myHandlerHide(
                   WidgetState stateOnSetup, 
                   GateDockMainForm mainForm, 
-                  GateDockWidgetCtrl widget, 
-                  ref Point? floatLocation)
+                  GateDockWidgetCtrl widget)
                {
                   widget.ParentForm?.Close();
                   widget.Parent = null;
@@ -221,7 +214,7 @@ namespace Gate.Dock
                protected override void myHandlerShow(
                   WidgetState stateOnCleanup, 
                   GateDockMainForm mainForm, 
-                  GateDockWidgetCtrl widget, 
+                  GateDockWidgetCtrl widget,
                   Point? floatLocation)
                {
                   widget.PpIsCaptionVisible = true;
@@ -279,7 +272,8 @@ namespace Gate.Dock
                   return res;
                }
 
-               protected override void myHandlerHide(WidgetState stateOnSetup, GateDockMainForm mainForm, GateDockWidgetCtrl widget, ref Point? floatLocation)
+               protected override void myHandlerHide(
+                  WidgetState stateOnSetup, GateDockMainForm mainForm, GateDockWidgetCtrl widget)
                {
                   if (stateOnSetup is not Docked || stateOnSetup.DirectionFlags != DirectionFlags)
                   {
@@ -295,7 +289,7 @@ namespace Gate.Dock
                {
                   widget.PpIsCaptionVisible = true;
                   InnerDockHelper.GroupWidget(
-                     mainForm, widget, InnerDockHelper.GetAnchorFromDockState(StateFlags));
+                     mainForm, InnerDockHelper.GetAnchorFromDockState(StateFlags), widget);
                }
             }
 
@@ -324,8 +318,7 @@ namespace Gate.Dock
                protected override void myHandlerHide(
                   WidgetState stateOnSetup, 
                   GateDockMainForm mainForm, 
-                  GateDockWidgetCtrl widget, 
-                  ref Point? floatLocation)
+                  GateDockWidgetCtrl widget)
                {
                   if (stateOnSetup is not Grouped || stateOnSetup.DirectionFlags != DirectionFlags)
                   {
@@ -364,8 +357,7 @@ namespace Gate.Dock
                protected override void myHandlerHide(
                   WidgetState stateOnSetup, 
                   GateDockMainForm mainForm, 
-                  GateDockWidgetCtrl widget, 
-                  ref Point? floatLocation) =>
+                  GateDockWidgetCtrl widget) =>
                   mainForm.myTabPageHandling.DocuForceControlOrWidgetClose(widget);
 
                protected override void myHandlerShow(
@@ -428,7 +420,7 @@ namespace Gate.Dock
             }
             else if (sta_beg != sta_end)
             {
-               sta_beg.NnOrCrash().HandlerCleanup(sta_end, MainFrm, Widget, ref floatLocation);
+               sta_beg.NnOrCrash().HandlerCleanup(sta_end, MainFrm, Widget);
                sta_end.HandlerSetup(sta_beg.NnOrCrash(), MainFrm, Widget, floatLocation);
             }
             else { sta_end.HandlerNoChangeState(MainFrm, Widget); }

@@ -89,7 +89,7 @@ namespace Gate.Dock.DockAppMenu
          if (myIsUnfloatPossible(MainForm)) { MainForm.MthTapPagesUnfloat(MainForm.PpTabPagesSelected); }
       }
 
-      [CmdDef(Id = CMD_FLOAT, Caption = "&Float", ShortCut = Keys.Control | Keys.T, ShortCut2 = Keys.Control | Keys.Up)]
+      [CmdDef(Id = CMD_FLOAT, Caption = "&Float", ShortCut = Keys.Control | Keys.W, ShortCut2 = Keys.Control | Keys.F)]
       public void Float()
       {
          if (myIsFloatPossible(MainForm)) { MainForm.MthTapPagesFloat(MainForm.PpTabPagesSelected); }

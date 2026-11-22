@@ -148,9 +148,11 @@ namespace Gate.ToolsView.ControlFeature
       /// <summary>
       /// Caption rect in screen coordinates ie custom control screen rect otw if it is null (0,0,Form.Width,CaptionHeight)
       /// </summary>
-      public Rectangle CaptionScreenRectangle => CustomCaptionControl == null ?
-         BoundControlParentForm.RectangleToScreen(new Rectangle(0, 0, BoundControl.Width, CaptionHeight)) :
-         CustomCaptionControl.Parent?.RectangleToScreen(CustomCaptionControl.ClientRectangle) ?? Rectangle.Empty;
+      public Rectangle CaptionScreenRectangle =>
+         CustomCaptionControl == null ?
+            BoundControlParentForm.RectangleToScreen(
+                  new Rectangle(0, 0, BoundControl.Width, CaptionHeight)) :
+            CustomCaptionControl.GetScreenRect() ?? Rectangle.Empty;
 
       /// <summary>
       /// True if it's true IsCaptionControlLayoutedByFeature and caption control has form as DIRECT parent.
@@ -456,7 +458,7 @@ namespace Gate.ToolsView.ControlFeature
             e.Graphics.FillRectangle(myBrushCaption, 0, 0, BoundControl.Width, CaptionHeight);
          }
 
-         if (myBrushBackground!= null)
+         if (myBrushBackground != null)
          {
             e.Graphics.FillRectangle(myBrushBackground, 0, CaptionHeight, BoundControl.Width, BoundControl.Height - CaptionHeight);
          }

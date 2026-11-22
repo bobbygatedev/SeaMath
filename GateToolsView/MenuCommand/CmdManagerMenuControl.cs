@@ -1,4 +1,5 @@
 using Gate.Tools;
+using Gate.Tools.Extensions;
 using Gate.ToolsView.MenuExtended;
 
 namespace Gate.ToolsView.MenuCommand
@@ -108,10 +109,21 @@ namespace Gate.ToolsView.MenuCommand
 
       public ICmdMenuItem? PpCurrentSelectedItem => CtrlMenuItemsList?.PpCurrentSelectedMenuItemItem;
 
-      private void myDoClear() => CtrlMenuItemsList?.MthSetForMenuItemsSelection([], PpCmdContainer ?? throw new Crash());
+      /// <summary>
+      /// 
+      /// </summary>
+      /// <exception cref="Crash"></exception>
+      private void myDoClear()
+      {
+         if (PpCmdMenu != null)
+         {
+            CtrlMenuItemsList?.
+               MthSetForMenuItemsSelection([], PpCmdContainer.NnOrCrash());
+         }
+      }
 
       private void myDoPopulate() => CtrlMenuItemsList?.MthSetForMenuItemsSelection(
-         myCmdMenu?.MenuItems ?? [], PpCmdContainer ?? throw new Crash());
+         myCmdMenu?.MenuItems ?? [], PpCmdContainer.NnOrCrash());
 
       private void myDoDelete()
       {

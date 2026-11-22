@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace Gate.Dock.DockWidget
+﻿namespace Gate.Dock.DockWidget
 {
    /// <summary>
    ///

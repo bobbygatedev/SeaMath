@@ -582,7 +582,6 @@ namespace Gate.ToolsView.Dockable
 
             if (atIndex.HasValue)
             {
-               //tododo bug
                return atIndex.Value >= lst[a_idx].fro && atIndex.Value <= lst[a_idx].to + 1 ?
                   atIndex.Value :
                   throw new Gate.Tools.ToolsException(

@@ -246,6 +246,13 @@ namespace Gate.ToolsView.Extensions
       public static string GetDescriptor(this Control control) => 
          $"{control?.GetType().Name} N={control?.Name} T={control?.Text}";
 
+      /// <summary>
+      /// Returns screen <see cref="Rectangle"/> of <paramref name="control"/>.
+      /// </summary>
+      /// <param name="control"></param>
+      /// <returns>Null if <paramref name="control"/> has not <see cref="Control.Parent"/> </returns>
+      public static Rectangle? GetScreenRect(this Control control) => control.Parent?.RectangleToScreen(control.Bounds);
+
       private static object? myMessageLooplInvokeWrapper(CriticalSection[] threadsCriticalSection, Delegate method, object[] args)
       {
          var res = null as object;

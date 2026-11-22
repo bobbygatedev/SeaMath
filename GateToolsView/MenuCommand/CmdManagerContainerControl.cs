@@ -38,7 +38,11 @@ namespace Gate.ToolsView.MenuCommand
          CtrlManagerPureContextMenus.MthUseForContextMenu(myCmdContainerParamContainer?.CmdContainer);
          CtrlTabPageContextMenus.Tag = CtrlManagerPureContextMenus;
 
-         foreach (var mai_men in myCmdContainerParamContainer?.CmdContainer?.CmdMainMenus ?? []) { myDoAddMainMenu(mai_men); }
+         foreach (var mai_men in
+            myCmdContainerParamContainer?.CmdContainer?.CmdMainMenus ?? [])
+         {
+            myDoAddMainMenu(mai_men);
+         }
 
          CtrlTabs.SelectedIndex = Math.Min(1, CtrlTabs.Controls.Count - 1);
       }
@@ -60,7 +64,9 @@ namespace Gate.ToolsView.MenuCommand
 
       private void myDoClear()
       {
-         var cts_2_rem = CtrlTabs.Controls.OfType<TabPage>().Where(t => t != CtrlTabPageContextMenus);
+         var cts_2_rem = 
+            CtrlTabs.Controls.OfType<TabPage>().
+            Where(t => t != CtrlTabPageContextMenus);
 
          foreach (var ctr in cts_2_rem) { CtrlTabs.Controls.Remove(ctr); }
 
@@ -79,7 +85,8 @@ namespace Gate.ToolsView.MenuCommand
          }
       }
 
-      private void CtrlButtonOk_Click(object? sender, EventArgs e) => PpCmdContainerParamContainer?.Save();
+      private void CtrlButtonOk_Click(object? sender, EventArgs e) => 
+         PpCmdContainerParamContainer?.Save();
 
       private void CtrlButtonCancel_Click(object? sender, EventArgs e) => PpCmdContainerParamContainer?.RestoreDefault();
 

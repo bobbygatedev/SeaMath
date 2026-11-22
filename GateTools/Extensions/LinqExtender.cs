@@ -106,7 +106,7 @@
       {
          var res = predicate != null? source.FirstOrDefault(predicate): source.FirstOrDefault();
 
-         return res != null ? res : throw new Crash();
+         return res ?? throw new Crash();
       }
 
       /// <summary>
@@ -122,7 +122,7 @@
       {
          var res = predicate != null ? source.LastOrDefault(predicate) : source.LastOrDefault();
 
-         return res != null ? res : throw new Crash();
+         return res ?? throw new Crash();
       }
 
       /// <summary>

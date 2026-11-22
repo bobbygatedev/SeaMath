@@ -3,7 +3,6 @@ using Gate.Tools.Extensions;
 using Gate.ToolsView.ControlFeature;
 using Gate.ToolsView.Extended;
 using Gate.ToolsView.Native;
-using System.Diagnostics;
 
 namespace Gate.Dock
 {
@@ -15,7 +14,6 @@ namespace Gate.Dock
       private class InnerFloatingMovingHandler
       {
          private Control? myControlMovingFormIsOver = null;
-         private GateDockFloatContainerForm? myMovingForm = null;
          private InnerControlMovingOverStrategy[] myMovingOverStrategies;
          private InnerControlMovingOverStrategy? myCurrentMovingOverStrategy = null;
          private ExtendedRectMarkerForm? myMarkerForm = null;
@@ -33,16 +31,7 @@ namespace Gate.Dock
 
          public GateDockMainForm MainForm { get; private set; }
 
-         public GateDockFloatContainerForm? MovingForm
-         {
-            get => myMovingForm;
-            private set
-            {
-               if (value != null && myMovingForm != null && value != myMovingForm) { throw new Crash(); }
-
-               myMovingForm = value;
-            }
-         }
+         public GateDockFloatContainerForm? MovingForm { get; private set; } = null;
 
          public Control? ControlMovingFormIsOver => myControlMovingFormIsOver;
 
@@ -52,7 +41,7 @@ namespace Gate.Dock
             {
                if (myControlMovingFormIsOver != null)
                {
-                  myMarkerForm?.Close();
+                  myMarkerForm?.Dispose();
                   myMarkerForm = null;
                }
 
@@ -60,11 +49,9 @@ namespace Gate.Dock
 
                if (myControlMovingFormIsOver != null)
                {
-                  //tododo
-                  Console.WriteLine($"Moving over {myControlMovingFormIsOver?.GetType().Name}");
-
                   myMarkerForm = new ExtendedRectMarkerForm();
                   myMarkerForm.PpAssociatedControl = control;
+                  myMarkerForm.PpTargetSquareSize = 40;
                }
             }
          }
@@ -84,32 +71,33 @@ namespace Gate.Dock
             if (!isByEscape)
             {
                var to_dck = ControlMovingFormIsOver;
+               var tgt = to_dck != null && myLastCursorPos.HasValue ?
+                  myMarkerForm.NnOrCrash().PpTargets.
+                     FirstOrDefault(t => t.RectangleScreen.Contains(myLastCursorPos.Value)) :
+                  null;
 
-               if (to_dck != null && myLastCursorPos.HasValue)
+               if (to_dck != null && myLastCursorPos.HasValue && tgt != null)
                {
                   var str = myCurrentMovingOverStrategy.NnOrCrash();
 
-                  SetControlMovingOver(null, MovingForm);
-                  str.Dock(to_dck, MovingForm.NnOrCrash(), myLastCursorPos.Value);
+                  str.Dock(to_dck, MovingForm.NnOrCrash(), myLastCursorPos.Value, tgt.NnOrCrash());
                }
+            }
 
-               MovingForm = null;
-               myLastCursorPos = null;
-            }
-            else
-            {
-               MovingForm = null;
-               myLastCursorPos = null;
-               SetControlMovingOver(null, MovingForm);
-            }
+            myMarkerForm?.Dispose();
+            myMarkerForm = null;
+            SetControlMovingOver(null, MovingForm);
+            MovingForm = null;
+            myLastCursorPos = null;
          }
 
          private void AnyForm_OnTrackingStart(object? sender) => MovingForm = sender as GateDockFloatContainerForm;
 
          private void AnyForm_FormClosed(object? sender, FormClosedEventArgs e)
          {
-            var frm = sender as GateDockFloatContainerForm ?? throw new Crash();
+            var frm = sender.ConvertOrCrash<GateDockFloatContainerForm>();
 
+            MovingForm = null;
             myLastCursorPos = null;
             frm.Move -= AnyForm_Move;
             frm.FormClosed -= AnyForm_FormClosed;
@@ -121,8 +109,9 @@ namespace Gate.Dock
          {
             if (sender == MovingForm)
             {
-               var cur_pos = Cursor.Position;
-               var cwr_u_me = NativeZOrderHelper.GetControlWrapperUnderMe(MovingForm, cur_pos);
+               //screen curso position
+               var scr_pos = Cursor.Position;
+               var cwr_u_me = NativeZOrderHelper.GetControlWrapperUnderMe(MovingForm, scr_pos);
                var dck_ctr = null as Control;
 
                myCurrentMovingOverStrategy = null;
@@ -132,19 +121,15 @@ namespace Gate.Dock
                   myCurrentMovingOverStrategy =
                      myMovingOverStrategies.FirstOrDefault(s =>
                      (dck_ctr = s.GetSelectControl(
-                        cwr_u_me.WinFormControl, MovingForm.NnOrCrash(), cur_pos)) != null);
+                        cwr_u_me.WinFormControl, MovingForm.NnOrCrash(), scr_pos)) != null);
                }
 
                SetControlMovingOver(dck_ctr, MovingForm);
-
-               if (myCurrentMovingOverStrategy != null)
-               {
-                  myCurrentMovingOverStrategy.MarkerMove(
-                     myMarkerForm.NnOrCrash(),
-                     ControlMovingFormIsOver.NnOrCrash(),
-                     MovingForm.NnOrCrash(),
-                     (myLastCursorPos = cur_pos).Value);
-               }
+               myCurrentMovingOverStrategy?.MarkerMove(
+                  myMarkerForm.NnOrCrash(),
+                  ControlMovingFormIsOver.NnOrCrash(),
+                  MovingForm.NnOrCrash(),
+                  (myLastCursorPos = scr_pos).Value);
             }
          }
       }

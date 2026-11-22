@@ -1,19 +1,15 @@
 ﻿using Gate.Dock.DockSkin;
-using Gate.Dock.DockWidget;
-using Gate.Tools.Extensions;
-using Gate.Tools.Text.Elab;
 using Gate.ToolsView.Dockable;
 using Gate.ToolsView.Extensions;
-using System.Windows.Forms.Layout;
 
 namespace GateToolsViewTest
 {
-
    public class DockableAreaTest
    {
       private static int myCounter = 1;
       static Form myForm = new Form();
 
+      [STAThread]
       static void Main(string[] args)
       {
          myTestDockRow();

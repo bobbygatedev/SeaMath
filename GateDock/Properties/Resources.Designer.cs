@@ -69,7 +69,17 @@ namespace Gate.Dock.Properties {
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
-                
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap Docking {
+            get {
+                object obj = ResourceManager.GetObject("Docking", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
@@ -116,6 +126,16 @@ namespace Gate.Dock.Properties {
         internal static System.Drawing.Bitmap Menu_File_Undo {
             get {
                 object obj = ResourceManager.GetObject("Menu.File.Undo", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap Tabbing {
+            get {
+                object obj = ResourceManager.GetObject("Tabbing", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }

@@ -2,6 +2,7 @@
 using Gate.ToolsView.ControlFeature;
 using Gate.ToolsView.ControlFeature.Extensions;
 using Gate.ToolsView.Extensions;
+using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
 namespace Gate.ToolsView.Extended
@@ -13,6 +14,8 @@ namespace Gate.ToolsView.Extended
    {
       private InnerFormAssociation myFormAssociation;
       private CtrlFeatureBorder myFeatureBorder;
+      private int myTargetNum = 0;
+      private readonly List<TargetType> myListTargets = new List<TargetType>();
 
       public ExtendedRectMarkerForm()
       {
@@ -21,16 +24,43 @@ namespace Gate.ToolsView.Extended
          this.AddFeature<CtrlFeatureMessageTransparent>();
 
          InitializeComponent();
+
+         DoubleBuffered = true;
          SetStyle(ControlStyles.Selectable, false);
+         SetStyle(ControlStyles.OptimizedDoubleBuffer, true);
          FormBorderStyle = FormBorderStyle.None;
 
          myFeatureBorder = this.AddFeature<CtrlFeatureBorder>();
          myFeatureBorder.BorderColor = Color.Yellow;
          myFeatureBorder.BorderWidth = 5.0f;
          myFeatureBorder.BorderDashStyle = DashStyle.DashDot;
-         
+
          Refresh();
          myFormAssociation = new InnerFormAssociation(this);
+      }
+
+      /// <summary>
+      /// Represent a point inside marker used as target for any action
+      /// </summary>
+      public class TargetType
+      {
+         public TargetType(ExtendedRectMarkerForm parent, Rectangle rectangle)
+         {
+            Parent = parent;
+            Rectangle = rectangle;
+         }
+
+         public ExtendedRectMarkerForm Parent { get; }
+
+         public Rectangle Rectangle { get; }
+
+         public Rectangle RectangleScreen => Parent.RectangleToScreen(Rectangle);
+
+         public Color Color { get; set; } = Color.Red;
+
+         public Bitmap? Image { get; set; }
+
+         public object? Tag { get; set; }
       }
 
       private class InnerFormAssociation
@@ -38,7 +68,7 @@ namespace Gate.ToolsView.Extended
          private readonly ExtendedRectMarkerForm myMarkerForm;
          private Control? myAssociatedControl = null;
          private Form? myAssociatedParentForm = null;
-         private Rectangle? myRelativeRectangle = null;
+         private Rectangle? myScreenRectangle = null;
 
          public InnerFormAssociation(ExtendedRectMarkerForm parent) => myMarkerForm = parent;
 
@@ -77,13 +107,13 @@ namespace Gate.ToolsView.Extended
             }
          }
 
-         public Rectangle? RelativeRectangle
+         public Rectangle? ScreenRectangle
          {
-            get => myRelativeRectangle;
+            get => myScreenRectangle;
 
             set
             {
-               myRelativeRectangle = value;
+               myScreenRectangle = value;
                myAlignToDisplayScreen();
             }
          }
@@ -110,13 +140,13 @@ namespace Gate.ToolsView.Extended
                var cnt_loc = myAssociatedControl.Location;
                var cnt_siz = myAssociatedControl.DisplayRectangle.Size;
 
-               if (myRelativeRectangle.HasValue)
+               if (myScreenRectangle.HasValue)
                {
-                  cnt_loc = myRelativeRectangle.Value.Location;
-                  cnt_siz = myRelativeRectangle.Value.Size;
+                  cnt_loc = myScreenRectangle.Value.Location;
+                  cnt_siz = myScreenRectangle.Value.Size;
                }
 
-               myMarkerForm.Location = (myAssociatedControl?.Parent ?? throw new Crash()).PointToScreen(cnt_loc);
+               myMarkerForm.Location = cnt_loc;
                myMarkerForm.Size = cnt_siz;
             }
          }
@@ -138,7 +168,11 @@ namespace Gate.ToolsView.Extended
       /// <summary>
       /// Rectangle inside the associated control
       /// </summary>
-      public Rectangle? PpAssociatedControlRectangle { get => myFormAssociation.RelativeRectangle; set => myFormAssociation.RelativeRectangle = value; }
+      public Rectangle? PpAssociatedControlScreenRectangle
+      {
+         get => myFormAssociation.ScreenRectangle;
+         set => myFormAssociation.ScreenRectangle = value;
+      }
 
       /// <summary>
       /// 
@@ -151,20 +185,45 @@ namespace Gate.ToolsView.Extended
       public float PpBorderWidth { get => myFeatureBorder.BorderWidth; set => myFeatureBorder.BorderWidth = value; }
 
       /// <summary>
-      /// Width/Heigth of <see cref="PpTargetSquareRectangle"/>
+      /// Width/Heigth of <see cref="TargetType.Rectangle"/>
       /// </summary>
-      public int PpTargetSquareSize { get; set; } = 100;
+      public int PpTargetSquareSize { get; set; } = 25;
 
       /// <summary>
-      /// Rectangle traced inside dock area preview, indicates target where release left button to dock control.
+      /// Marker target <see cref="TargetType"/>
       /// </summary>
-      public Rectangle PpTargetSquareRectangle => 
-         new Rectangle(
-            Left + Width / 2 - PpTargetSquareSize, 
-            Top + Height / 2 - PpTargetSquareSize, 
-            PpTargetSquareSize, 
-            PpTargetSquareSize);
+      public TargetType[] PpTargets => myListTargets.ToArray();
 
+      public int PpTargetNum
+      {
+         get => myTargetNum;
+
+         set
+         {
+            value = Math.Max(0, value);
+
+            myListTargets.Clear();
+
+            if ((myTargetNum = value) > 0)
+            {
+               var ns = myTargetNum + 1;
+               var sz = new Size(PpTargetSquareSize, PpTargetSquareSize);
+               var hss = PpTargetSquareSize / 2;
+
+               var dim = Width > Height ? Width : Height;
+               var d = dim / (myTargetNum + 1);
+
+               for (var i = 1; i <= myTargetNum; i++)
+               {
+                  var rc = Width > Height ?
+                     new Rectangle(new Point(i * d - hss, Height / 2 - hss), sz) :
+                     new Rectangle(new Point(Width / 2 - hss, i * d - hss), sz);
+
+                  myListTargets.Add(new TargetType(this, rc));
+               }
+            }
+         }
+      }
 
       public Color PpTargetSquareColor { get; set; } = Color.Red;
 
@@ -175,11 +234,30 @@ namespace Gate.ToolsView.Extended
          base.OnPaint(e);
 
          var pen = new Pen(PpTargetSquareColor, PpTargetSquarePenWidth);
-         var rc = PpTargetSquareRectangle;
 
-         e.Graphics.DrawRectangle(pen, rc);  
-         e.Graphics.DrawLine(pen, new Point(rc.Left, rc.Top), new PointF(rc.Right, rc.Bottom));
-         e.Graphics.DrawLine(pen, new Point(rc.Left, rc.Bottom), new PointF(rc.Right, rc.Top));
+         foreach (var tgt in PpTargets)
+         {
+            if (tgt.Image != null)
+            {
+               e.Graphics.DrawImage(tgt.Image, tgt.Rectangle);
+            }
+            else
+            {
+               var rc = tgt.Rectangle;
+
+               e.Graphics.DrawRectangle(pen, rc);
+               e.Graphics.DrawLine(pen, new Point(rc.Left, rc.Top), new PointF(rc.Right, rc.Bottom));
+               e.Graphics.DrawLine(pen, new Point(rc.Left, rc.Bottom), new PointF(rc.Right, rc.Top));
+            }
+         }
+      }
+
+      protected override void OnClosing(CancelEventArgs e)
+      {
+         myFeatureBorder.BorderColor = Color.Transparent;
+         Refresh();
+
+         base.OnClosing(e);
       }
 
       protected override void OnClosed(EventArgs e)

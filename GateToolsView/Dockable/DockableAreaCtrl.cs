@@ -124,8 +124,8 @@ namespace Gate.ToolsView.Dockable
             var cnt_sls = cur_row_ctr.PpSlotsCenter;
             var frs_sp1 = cnt_sls?.FirstOrDefault()?.Panel;
             var lst_sp1 = cnt_sls?.LastOrDefault()?.Panel;
-            var frs_rc_scr = frs_sp1?.Parent?.RectangleToScreen(frs_sp1.ClientRectangle);
-            var lst_rc_scr = lst_sp1?.Parent?.RectangleToScreen(lst_sp1.ClientRectangle);
+            var frs_rc_scr = frs_sp1?.GetScreenRect();
+            var lst_rc_scr = lst_sp1?.GetScreenRect();
 
             if (frs_rc_scr.HasValue && lst_rc_scr.HasValue)
             {
@@ -140,15 +140,6 @@ namespace Gate.ToolsView.Dockable
       }
 
       /// <summary>
-      /// Adds an array of docked control to me. 
-      /// </summary>
-      /// <param name="anchorMode"></param>
-      /// <param name="controls"></param>
-      /// <returns>Number of added controls.</returns>
-      public int MthControlsDock(DockableAreaCtrlSlotAnchorModeEnum anchorMode, params Control[] controls) =>
-         controls.Count(c => MthControlDock(c, anchorMode));
-
-      /// <summary>
       /// 
       /// </summary>
       public DockableAreaRowCtrl.SlotType[] PpSlotsAll =>
@@ -156,67 +147,20 @@ namespace Gate.ToolsView.Dockable
             OfType<DockableAreaRowCtrl>().SelectMany(c => c.PpSlots).
             Where(s => !(s.Control is DockableAreaRowCtrl))];
 
-      internal DockableAreaRowCtrl[] PpAllRows =>
-         this.MthGetNephews().OfType<DockableAreaRowCtrl>().ToArray();
-
       /// <summary>
       /// 
       /// </summary>
-      /// <param name="anchorMode"></param>
-      /// <returns></returns>
-      /// <exception cref="Crash">if different from up,down,right,left</exception>
-      private DockableRowDirection? myGetDirection(DockableAreaCtrlSlotAnchorModeEnum anchorMode)
-      {
-         switch (anchorMode)
-         {
-            case DockableAreaCtrlSlotAnchorModeEnum.left:
-            case DockableAreaCtrlSlotAnchorModeEnum.right:
-               return DockableRowDirection.left_2_right;
-
-            case DockableAreaCtrlSlotAnchorModeEnum.up:
-            case DockableAreaCtrlSlotAnchorModeEnum.down:
-               return DockableRowDirection.up_2_down;
-
-            case DockableAreaCtrlSlotAnchorModeEnum.center:
-            case DockableAreaCtrlSlotAnchorModeEnum.none:
-            default:
-               return null;
-         }
-      }
-
-      private void myDoAddToCenterRow(Control[] controls)
-      {
-         //last row
-         var row_lst = PpAllRows.LastOrCrash();
-
-         if (row_lst.PpSlotsCenter.FirstOrCrash().Control == null)
-         {
-            row_lst.PpSlotsCenter[0].Control = controls.FirstOrCrash();
-            controls = controls.Skip(1).ToArray();
-         }
-
-         row_lst.MthControlsDock(controls, DockableAreaCtrlSlotAnchorModeEnum.center);
-      }
-
-      private static DockableRowDirection myGetOpposite(DockableRowDirection direction) =>
-         direction == DockableRowDirection.left_2_right ?
-            DockableRowDirection.up_2_down : DockableRowDirection.left_2_right;
+      public DockableAreaRowCtrl[] PpAllRows =>
+         this.MthGetNephews().OfType<DockableAreaRowCtrl>().ToArray();
 
       /// <summary>
-      /// Chain of rows: row 0, then the row inside its center slot, and so on.
-      /// Doesn't depend on the order of Controls.
+      /// Adds an array of docked control to me. 
       /// </summary>
-      private DockableAreaRowCtrl[] myGetRowChain()
-      {
-         var lst = new List<DockableAreaRowCtrl> { PpAllRows.FirstOrCrash() };
-
-         while (lst.Last().PpSlotsCenter.FirstOrDefault()?.Control is DockableAreaRowCtrl sub)
-         {
-            lst.Add(sub);
-         }
-
-         return lst.ToArray();
-      }
+      /// <param name="anchorMode"></param>
+      /// <param name="controls"></param>
+      /// <returns>Number of added controls.</returns>
+      public int MthControlsDock(DockableAreaCtrlSlotAnchorModeEnum anchorMode, params Control[] controls) =>
+         controls.Count(c => MthControlDock(c, anchorMode));
 
       /// <summary>
       /// Adds a docked control to me. 
@@ -242,7 +186,7 @@ namespace Gate.ToolsView.Dockable
          var chain = myGetRowChain();
 
          // 1) model: entries grouped by anchor, in slot order
-         var by = 
+         var by =
             Enum.GetValues<DockableAreaCtrlSlotAnchorModeEnum>().
             ToDictionary(a => a, a => new List<InnerEntry>());
 
@@ -375,6 +319,12 @@ namespace Gate.ToolsView.Dockable
          return false;
       }
 
+      /// <summary>
+      /// 
+      /// </summary>
+      /// <param name="oldControl"></param>
+      /// <param name="newControl"></param>
+      /// <exception cref="Gate.Tools.ToolsException"></exception>
       public void MthControlReplace(Control oldControl, Control? newControl)
       {
          if (ReferenceEquals(oldControl, newControl))
@@ -403,6 +353,68 @@ namespace Gate.ToolsView.Dockable
 
          if (slo != null) { return slo.AnchorMode; }
          else { throw new Gate.Tools.ToolsException($""); }
+      }
+
+      /// <summary>
+      /// 
+      /// </summary>
+      /// <param name="anchorMode"></param>
+      /// <returns></returns>
+      /// <exception cref="Crash">if different from up,down,right,left</exception>
+      private DockableRowDirection? myGetDirection(DockableAreaCtrlSlotAnchorModeEnum anchorMode)
+      {
+         switch (anchorMode)
+         {
+            case DockableAreaCtrlSlotAnchorModeEnum.left:
+            case DockableAreaCtrlSlotAnchorModeEnum.right:
+               return DockableRowDirection.left_2_right;
+
+            case DockableAreaCtrlSlotAnchorModeEnum.up:
+            case DockableAreaCtrlSlotAnchorModeEnum.down:
+               return DockableRowDirection.up_2_down;
+
+            case DockableAreaCtrlSlotAnchorModeEnum.center:
+            case DockableAreaCtrlSlotAnchorModeEnum.none:
+            default:
+               return null;
+         }
+      }
+
+      private void myDoAddToCenterRow(Control[] controls)
+      {
+         if (controls.Length != 0)
+         {
+            //last row
+            var row_lst = PpAllRows.LastOrCrash();
+
+            if (row_lst.PpSlotsCenter.FirstOrCrash().Control == null)
+            {
+               row_lst.PpSlotsCenter[0].Control = controls.FirstOrCrash();
+               controls = controls.Skip(1).ToArray();
+            }
+
+            row_lst.MthControlsDock(controls, DockableAreaCtrlSlotAnchorModeEnum.center);
+         }
+      }
+
+      private static DockableRowDirection myGetOpposite(DockableRowDirection direction) =>
+         direction == DockableRowDirection.left_2_right ?
+            DockableRowDirection.up_2_down : DockableRowDirection.left_2_right;
+
+      /// <summary>
+      /// Chain of rows: row 0, then the row inside its center slot, and so on.
+      /// Doesn't depend on the order of Controls.
+      /// </summary>
+      private DockableAreaRowCtrl[] myGetRowChain()
+      {
+         var lst = new List<DockableAreaRowCtrl> { PpAllRows.FirstOrCrash() };
+
+         while (lst.Last().PpSlotsCenter.FirstOrDefault()?.Control is DockableAreaRowCtrl sub)
+         {
+            lst.Add(sub);
+         }
+
+         return lst.ToArray();
       }
 
       private void myDoBuildRows(

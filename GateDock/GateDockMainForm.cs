@@ -75,6 +75,8 @@ namespace Gate.Dock
 
          InitializeComponent();
 
+         DoubleBuffered = true;
+         SetStyle(ControlStyles.OptimizedDoubleBuffer, true);
          CtrlCaption.PpFormBound = this;
          PpBorderWidth = 1.0f;
          Icon = Icon;
@@ -298,7 +300,7 @@ namespace Gate.Dock
       /// </summary>
       public Image? PpImage
       {
-         get => CtrlCaption.PpImage; 
+         get => CtrlCaption.PpImage;
          set => CtrlCaption.PpImage = value;
       }
 
@@ -384,38 +386,6 @@ namespace Gate.Dock
          wdg_0.MthBringWidget2Front();
 
          return gru;
-      }
-
-
-      /// <summary>
-      /// 
-      /// </summary>
-      /// <param name="anchorMode"></param>
-      /// <param name="groupControlSize"></param>
-      /// <param name="widgets"></param>
-      /// <returns></returns>
-      public GateDockWidgetGroupCtrl MthGroupWidgets(
-         DockableAreaCtrlSlotAnchorModeEnum anchorMode, Size? groupControlSize, params GateDockWidgetCtrl[] widgets)
-      {
-         if (widgets.Any(w => w.PpMainFrm != null && w.PpMainFrm != this))
-         {
-            throw new Gate.Dock.GateDockException("Widget bound to other form");
-         }
-         else if (widgets.Length > 0)
-         {
-            var gru = new GateDockWidgetGroupCtrl();
-
-            gru.PpAnchorMode = anchorMode;
-            gru.PpMainFrm = this;
-            gru.Size = groupControlSize.HasValue ? groupControlSize.Value : widgets.Last().Size;
-            gru.MthWidgetAdd(widgets);
-            CtrlDockArea.MthControlDock(gru, anchorMode);
-            gru.MthWidgetAdd(widgets.Where(w => w.PpIsWidgetVisible).ToArray());
-            widgets.FirstOrDefault().NnOrCrash().Focus();
-
-            return gru;
-         }
-         else { throw new Crash(); }
       }
 
       /// <summary>
@@ -549,7 +519,7 @@ namespace Gate.Dock
       /// 
       /// </summary>
       /// <param name="tabPages"></param>
-      public void MthTapPagesUnfloat(Control[] tabPages)
+      public void MthTapPagesUnfloat(params Control[] tabPages)
       {
          if (PpTabsDocked.Length > 0) { MthTabPageMove(tabPages, PpTabsDocked.First()); }
          else { MthTabAdd(tabPages, GateDockTabStateEnum.docked); }
@@ -661,7 +631,8 @@ namespace Gate.Dock
          TopMost = false;
       }
 
-      private GateDockFloatContainerForm myDoMakeControlFloat(Control control, Point? startPos, Size? size)
+      private GateDockFloatContainerForm myDoMakeControlFloat(
+         Control control, Point? startPos, Size? size)
       {
          if (control.Parent == null)
          {
@@ -674,7 +645,7 @@ namespace Gate.Dock
             frm.FormClosed += (s, e) => myListFloatContainerForm.Remove(frm);
             frm.Load += (s, e) => frm.Size = ctr_siz;
             frm.PpIsInTaskBar = !(control is GateDockWidgetCtrl);
-            frm.Location = startPos != null ? startPos.Value : new Point(Left + Width / 2 - ctr_siz.Width / 2, Top + Height / 2 - ctr_siz.Height / 2);
+            frm.Location = startPos ?? Cursor.Position;
             myFloatingMovingHandler.OnNewFloatForm(frm);
             frm.Controls.Add(control);
             frm.Show();

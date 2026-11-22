@@ -212,15 +212,19 @@ namespace Gate.Dock.DockTab
       /// <summary>
       /// 
       /// </summary>
-      /// <param name="tabPageOrWidget"></param>
-      public void MthWidgetOrTabPageAdd(Control tabPageOrWidget)
+      /// <param name="tabPageOrWidgets"></param>
+      public void MthWidgetOrTabPageAdd(params Control[] tabPageOrWidgets)
       {
-         myDoAdd((dynamic)tabPageOrWidget);
+         foreach (var tab in tabPageOrWidgets)
+         {
+            myDoAdd((dynamic)tab);
 
-         var but = CtrlTabbed.MthGetButton(tabPageOrWidget);
+            var but = CtrlTabbed.MthGetButton(tab);
 
-         but.PpMenuDropDown = new ExtendedMenuDropDown();
-         but.PpMenuDropDown.PpCmdMenuRef = PpPageButtonCmdMenuRef;
+            but.PpMenuDropDown = new ExtendedMenuDropDown();
+            but.PpMenuDropDown.PpCmdMenuRef = PpPageButtonCmdMenuRef;
+         }
+
          PpSkin = PpSkin;//refreshes skin
       }
 
@@ -228,7 +232,10 @@ namespace Gate.Dock.DockTab
       /// 
       /// </summary>
       /// <param name="tabPageOrWidget"></param>
-      public void MthWidgetOrTabPageRemove(Control tabPageOrWidget) => myDoRemove((dynamic)tabPageOrWidget);
+      public void MthWidgetOrTabPageRemove(params Control[] tabPageOrWidgets)
+      {
+         foreach (var ctr in tabPageOrWidgets) { myDoRemove((dynamic)ctr); }
+      }
 
       protected virtual void myActionOnStateChanged(object? sender, GateDockTabStateEnum newState)
       {

@@ -32,7 +32,10 @@ namespace Gate.Dock
             {
                if (tabPage.PpMainFrm != null)
                {
-                  if (tabPage.PpMainFrm == Parent.MainForm) { Parent.DocuForceControlOrWidgetClose(tabPage); }
+                  if (tabPage.PpMainFrm == Parent.MainForm)
+                  {
+                     Parent.DocuForceControlOrWidgetClose(tabPage);
+                  }
                   else { throw new Gate.Dock.GateDockException("Docu already of another main form"); }
                }
             }
@@ -43,7 +46,10 @@ namespace Gate.Dock
                {
                   if (widget.PpMainFrm == Parent.MainForm)
                   {
-                     if ((widget.PpDockState & GateDockWidgetStateFlags.dock) != 0x0) { Parent.MainForm.MthWidgetHide(widget); }
+                     if ((widget.PpDockState & GateDockWidgetStateFlags.dock) != 0x0)
+                     {
+                        Parent.MainForm.MthWidgetHide(widget);
+                     }
                   }
                   else { throw new Gate.Dock.GateDockException("Docu already of another main form"); }
                }
@@ -91,35 +97,24 @@ namespace Gate.Dock
          public GateDockTabCtrl? TabDocuOrWidgets(
             Control[] widgetOrDocuTabs, GateDockTabStateEnum docuTabState, Point? floatStartLocation)
          {
-            /// in case float is requested and widgetOrDocuTabs includes widget
-            /// <see cref="MainForm.MthWidgetShow(GateDockWidgetCtrl, GateDockWidgetStateFlags, Point?)"/>
-            if (docuTabState == GateDockTabStateEnum.floating)
+            if (widgetOrDocuTabs.Length != 0)
             {
-               var wds = widgetOrDocuTabs.OfType<GateDockWidgetCtrl>().ToArray();
+               var dck_tab = myMakeFreshDocuTab();
 
-               foreach (var wdg in wds)
+               foreach (var ctr in widgetOrDocuTabs) { myRemoveVisitor.TryRemove(ctr); }
+               foreach (var ctr in widgetOrDocuTabs) { dck_tab.MthWidgetOrTabPageAdd(ctr); }
+               foreach (var ctr in widgetOrDocuTabs.OfType<GateDockTabPageCtrl>()) { ctr.PpMainFrm = MainForm; }
+
+               if (docuTabState == GateDockTabStateEnum.docked)
                {
-                  MainForm.MthWidgetShow(wdg, GateDockWidgetStateFlags.floating, floatStartLocation);
+                  MainForm.CtrlDockArea.MthControlDock(dck_tab, DockableAreaCtrlSlotAnchorModeEnum.center);
                }
+               else { myMakeTabFloat(dck_tab, floatStartLocation); }
 
-               widgetOrDocuTabs = widgetOrDocuTabs.Except(wds).ToArray();
+               return dck_tab;
             }
 
-            if (widgetOrDocuTabs.Length == 0)
-            {
-               return null;
-            }
-
-            var dck_tab = myMakeFreshDocuTab();
-
-            foreach (var ctr in widgetOrDocuTabs) { myRemoveVisitor.TryRemove(ctr); }
-            foreach (var ctr in widgetOrDocuTabs) { dck_tab.MthWidgetOrTabPageAdd(ctr); }
-            foreach (var ctr in widgetOrDocuTabs.OfType<GateDockTabPageCtrl>()) { ctr.PpMainFrm = MainForm; }
-
-            if (docuTabState == GateDockTabStateEnum.docked) { MainForm.CtrlDockArea.MthControlDock(dck_tab, DockableAreaCtrlSlotAnchorModeEnum.center); }
-            else { myMakeTabFloat(dck_tab, floatStartLocation); }
-
-            return dck_tab;
+            return null;
          }
 
          public bool DocuForceControlOrWidgetClose(Control tabPageOrWidget)
@@ -198,7 +193,8 @@ namespace Gate.Dock
          /// <param name="widgetsOrDocus"></param>
          /// <param name="afterTab"></param>
          /// <param name="direction"></param>
-         public void TabWidgetOrDocuDocked(Control[] widgetsOrDocus, GateDockTabCtrl afterTab, DockableRowDirection direction)
+         public void TabWidgetOrDocuDocked(
+            Control[] widgetsOrDocus, GateDockTabCtrl afterTab, DockableRowDirection direction)
          {
             if (afterTab != null && afterTab.PpState == GateDockTabStateEnum.floating)
             {
@@ -229,7 +225,10 @@ namespace Gate.Dock
                      {
                         var wds = tab.PpAllControls.OfType<GateDockWidgetCtrl>().ToArray();
 
-                        foreach (var wdg in wds) { MainForm.MthWidgetShow(wdg, GateDockWidgetStateFlags.floating); }
+                        foreach (var wdg in wds)
+                        {
+                           MainForm.MthWidgetShow(wdg, GateDockWidgetStateFlags.floating);
+                        }
 
                         myMakeTabFloat(tab, MainForm.CtrlDockArea.Parent.NnOrCrash().PointToScreen(new Point()));
                      }
@@ -302,8 +301,8 @@ namespace Gate.Dock
          private void myMakeTabFloat(GateDockTabCtrl tab, Point? fromPoint)
          {
             myListTabFloating.Add(tab);
-
             tab.Parent = null;
+
             var frm = MainForm.myDoMakeControlFloat(tab, fromPoint, null);
 
             frm.FormClosing += Frm_FormClosing;
