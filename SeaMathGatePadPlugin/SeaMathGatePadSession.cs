@@ -57,11 +57,8 @@ namespace Gate.SeaMathGatePadPlugin
          public void AddMsg(params Msg[] messages)
          {
             App.MainForm.MthInvoke(() => ControlMessage.MthAddMsg(messages));
-
-            if (!MessageWidget.PpIsWidgetVisible)
-            {
-               App.MainForm.MthWidgetShow(MessageWidget);
-            }
+            App.MainForm.MthWidgetShow(MessageWidget);
+            Application.DoEvents();
          }
 
          public void Clear() => App.MainForm.MthInvoke(() => ControlMessage?.MthClear());
@@ -107,10 +104,10 @@ namespace Gate.SeaMathGatePadPlugin
 
       public GateDockRuntimePlugin RuntimePlugin { get; }
 
-      public override ISeaMathMessageDisplayer MessageDisplayer => 
+      public override ISeaMathMessageDisplayer MessageDisplayer =>
          new InnerMessageDisplayer(App ?? throw new Gate.Tools.ToolsException());
 
-      protected override SeaMathConsoleStrategy myMakeConsoleStrategy() => 
+      protected override SeaMathConsoleStrategy myMakeConsoleStrategy() =>
          new InnerConsoleStrategyByConsoleController(
             App.NnOrCrash().AppWidgets.OfType<SeaMathGatePadConsoleWidget>().FirstOrCrash());
 

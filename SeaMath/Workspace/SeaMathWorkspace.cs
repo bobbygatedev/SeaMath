@@ -390,6 +390,7 @@ namespace Gate.SeaMath.Workspace
          var is_cmp_req = isRebuild || IsLibRebuildRequired;
          var res = true;
 
+         MessageDisplayer.OnForeground();
          IsSkipCsharpLibrary = isSkipCsharpLibrary;
          myRemoveSubItemRange(SubItems.OfType<CLibraryDll>());
          myRemoveSubItemRange(SubItems.OfType<SeaVectorializedLibrary>());
