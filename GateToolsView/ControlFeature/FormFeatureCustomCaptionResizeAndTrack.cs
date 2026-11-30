@@ -66,8 +66,7 @@ namespace Gate.ToolsView.ControlFeature
       private Control? myCaptionControl = null;
       private Control? myFrameControl = null;
       private bool myIsCaptionControlLayoutedByFeature = true;
-      private bool myIsInTaskBar = true;
-
+     
       /// <summary>
       /// Constructor.
       /// </summary>
@@ -271,16 +270,21 @@ namespace Gate.ToolsView.ControlFeature
       /// </summary>
       public bool IsInTaskBar
       {
-         get => myIsInTaskBar;
+         get
+         {
+            var ex_sty = BoundControl.GetExtStyles();
+
+            return
+               (ex_sty & WsExtStyles.WS_EX_APPWINDOW) != 0 &&
+               (ex_sty & WsExtStyles.WS_EX_TOOLWINDOW) == 0;
+         }
 
          set
          {
-            myIsInTaskBar = value;
-
             if (BoundControlParentForm != null && !BoundControlParentForm.IsDisposed)
             {
-               if (BoundControlParentForm.Visible) { mySetIsInTaskBar(myIsInTaskBar); }
-               else { BoundControlParentForm.Shown += (s, e) => mySetIsInTaskBar(myIsInTaskBar); }
+               if (BoundControlParentForm.Visible) { mySetIsInTaskBar(value); }
+               else { BoundControlParentForm.Shown += (s, e) => mySetIsInTaskBar(value); }
             }
          }
       }
@@ -422,23 +426,20 @@ namespace Gate.ToolsView.ControlFeature
 
       private void mySetIsInTaskBar(bool isInTaskbar)
       {
-         var hnd = BoundControl.Handle;
-         var sty = NativeMethods.GetWindowLong(hnd, WindowLong.GWL_STYLE).ToInt32();
+         var ex_sty = BoundControl.GetExtStyles();
 
          if (isInTaskbar)
          {
-            sty &= ~(int)WsExtStyles.WS_EX_TOOLWINDOW;
-            sty |= (int)WsExtStyles.WS_EX_APPWINDOW;
+            ex_sty &= ~WsExtStyles.WS_EX_TOOLWINDOW;
+            ex_sty |= WsExtStyles.WS_EX_APPWINDOW;
          }
          else
          {
-            sty |= (int)WsExtStyles.WS_EX_TOOLWINDOW;
-            sty &= ~(int)WsExtStyles.WS_EX_APPWINDOW;
+            ex_sty |= WsExtStyles.WS_EX_TOOLWINDOW;
+            ex_sty &= ~WsExtStyles.WS_EX_APPWINDOW;
          }
 
-         NativeMethods.ShowWindow(hnd, CmdShowEnum.HIDE); // hide the window
-         NativeMethods.SetWindowLongPtr(hnd, WindowLong.GWL_EXSTYLE, (IntPtr)sty); // set the style
-         NativeMethods.ShowWindow(hnd, CmdShowEnum.SHOW); // show the window for the new style to come into effect
+         BoundControl.SetExtStyles(ex_sty);
       }
 
       private void myMakeBrushes()

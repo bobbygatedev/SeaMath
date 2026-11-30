@@ -39,7 +39,7 @@ namespace Gate.ToolsView.Extensions
                //invoke inside control message queue
                control.Invoke(new Action(() => res = myMessageLooplInvokeWrapper(thr_css, method, args)));
             }
-            catch(ThreadInterruptedException)
+            catch (ThreadInterruptedException)
             {
                res = method.DynamicInvoke(args);
             }
@@ -150,7 +150,7 @@ namespace Gate.ToolsView.Extensions
       /// </summary>
       /// <param name="control"></param>
       /// <returns></returns>
-      public static Control[] MthGetAnchestorsAndMe(this Control control) => 
+      public static Control[] MthGetAnchestorsAndMe(this Control control) =>
          [control, .. control.MthGetAnchestors()];
 
       /// <summary>
@@ -243,7 +243,7 @@ namespace Gate.ToolsView.Extensions
       /// </summary>
       /// <param name="control"></param>
       /// <returns></returns>
-      public static string GetDescriptor(this Control control) => 
+      public static string GetDescriptor(this Control control) =>
          $"{control?.GetType().Name} N={control?.Name} T={control?.Text}";
 
       /// <summary>
@@ -252,6 +252,38 @@ namespace Gate.ToolsView.Extensions
       /// <param name="control"></param>
       /// <returns>Null if <paramref name="control"/> has not <see cref="Control.Parent"/> </returns>
       public static Rectangle? GetScreenRect(this Control control) => control.Parent?.RectangleToScreen(control.Bounds);
+
+      /// <summary>
+      /// Return <paramref name="control"/> extended style.
+      /// </summary>
+      /// <param name="control"></param>
+      /// <returns></returns>
+      public static WsExtStyles GetExtStyles(this Control control) =>
+         (WsExtStyles)NativeMethods.GetWindowLongPtr(control.Handle, WindowLong.GWL_EXSTYLE);
+
+      /// <summary>
+      /// Set <paramref name="control"/> extended style if extendedStyle changes 
+      /// or <paramref name="isRewrite"/> is true
+      /// </summary>
+      /// <param name="control"></param>
+      /// <param name="extStyles"></param>
+      /// <param name="isRewrite">Forces rewrite (hide and reshow the control)</param>
+      /// <returns></returns>
+      public static WsExtStyles SetExtStyles(
+         this Control control, WsExtStyles extStyles, bool isRewrite = false)
+      {
+         var old_sty = GetExtStyles(control);
+
+         if (extStyles != old_sty || isRewrite)
+         {
+            var hnd = control.Handle;
+
+            // set the style
+            NativeMethods.SetWindowLongPtr(hnd, WindowLong.GWL_EXSTYLE, (IntPtr)extStyles);
+         }
+
+         return old_sty;
+      }
 
       private static object? myMessageLooplInvokeWrapper(CriticalSection[] threadsCriticalSection, Delegate method, object[] args)
       {
