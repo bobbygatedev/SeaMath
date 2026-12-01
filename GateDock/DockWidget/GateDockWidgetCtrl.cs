@@ -293,25 +293,28 @@ namespace Gate.Dock.DockWidget
 
       public void MthBringWidget2Front()
       {
-         switch (PpDockState & (GateDockWidgetStateFlags.dock | GateDockWidgetStateFlags.group | GateDockWidgetStateFlags.floating | GateDockWidgetStateFlags.tabbed))
+         if (!PpIsSelected)
          {
-            case GateDockWidgetStateFlags.dock:
-            case GateDockWidgetStateFlags.floating:
-               Focus();
-               break;
+            switch (PpDockState & (GateDockWidgetStateFlags.dock | GateDockWidgetStateFlags.group | GateDockWidgetStateFlags.floating | GateDockWidgetStateFlags.tabbed))
+            {
+               case GateDockWidgetStateFlags.dock:
+               case GateDockWidgetStateFlags.floating:
+                  Focus();
+                  break;
 
-            case GateDockWidgetStateFlags.group:
-               PpWidgetGroup?.MthWidgetBring2Front(this);
-               break;
+               case GateDockWidgetStateFlags.group:
+                  PpWidgetGroup?.MthWidgetBring2Front(this);
+                  break;
 
-            case GateDockWidgetStateFlags.tabbed:
-               if (PpContainingDocuTab != null)
-               {
-                  PpContainingDocuTab.PpTabPageVisible = this;
-               }
-               break;
+               case GateDockWidgetStateFlags.tabbed:
+                  if (PpContainingDocuTab != null)
+                  {
+                     PpContainingDocuTab.PpTabPageVisible = this;
+                  }
+                  break;
 
-            default: throw new Crash();
+               default: throw new Crash();
+            }
          }
       }
 

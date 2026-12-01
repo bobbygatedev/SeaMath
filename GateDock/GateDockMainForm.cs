@@ -359,12 +359,6 @@ namespace Gate.Dock
          widget.PpMainFrm = this;
          sm.SetState(dockState, floatLocation);
 
-         if (widget.PpDockState != GateDockWidgetStateFlags.invisible)
-         {
-            //patch forces init of drop down menu
-            widget.MthBringWidget2Front();
-         }
-
          return widget.PpDockState ==
             GateDockWidgetStateFlags.floating ?
                widget?.ParentForm as GateDockFloatContainerForm : null;

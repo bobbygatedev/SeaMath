@@ -1,5 +1,4 @@
-﻿using Gate.Tools;
-using Gate.Tools.Extensions;
+﻿using Gate.Tools.Extensions;
 using Gate.ToolsView.ControlFeature;
 using Gate.ToolsView.Extended;
 using Gate.ToolsView.Native;

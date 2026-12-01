@@ -57,7 +57,7 @@ namespace Gate.SeaMathGatePadPlugin
          public void AddMsg(params Msg[] messages)
          {
             App.MainForm.MthInvoke(() => ControlMessage.MthAddMsg(messages));
-            App.MainForm.MthWidgetShow(MessageWidget);
+            App.MainForm.MthWidgetShow(MessageWidget);//forces widget visibility
             Application.DoEvents();
          }
 
