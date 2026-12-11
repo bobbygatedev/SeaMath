@@ -1337,33 +1337,20 @@ namespace Gate.ToolsView.TextCtrl
       /// <returns></returns>
       public int MthGetLine(int index)
       {
-         if (index < 0 || index > PpContentText.Length) { return -1; }
-         else
-         {
-            var ln_its = PpLineIntervals;
+         var pos = MthGetTxtPos(index);
 
-            for (var i = 0; i < ln_its.Length - 1; i++)
-            {
-               if (index >= ln_its[i].From && index < ln_its[i + 1].From) { return i + 1; }
-            }
-
-            var lst_int = ln_its.LastOrDefault();
-
-            lst_int = Interval.FromFromLen(lst_int.From, lst_int.Length + 1);
-
-            return lst_int.Contains(index) ? ln_its.Length : throw new Crash();
-         }
+         return pos == null ? -1 : pos.Line;
       }
 
       public TxtPos? MthGetTxtPos(int index)
       {
-         var txt = PpContentText;
+         var ln_its = PpLineIntervals;
+         var ln_lst = ln_its.LastOrDefault();
 
-         if (index < 0 || index > PpContentText.Length) { return null; }
+         if (index == 0) { return new TxtPos(1, 1); }
+         else if (index < 0 || ln_its.Length == 0 || index > ln_lst.To + 1) { return null; }
          else
          {
-            var ln_its = PpLineIntervals;
-
             for (var i = 0; i < ln_its.Length - 1; i++)
             {
                if (index >= ln_its[i].From && index < ln_its[i + 1].From)
@@ -1372,11 +1359,11 @@ namespace Gate.ToolsView.TextCtrl
                }
             }
 
-            var lst_int = ln_its.LastOrDefault();
+            ln_lst = Interval.FromFromLen(ln_lst.From, ln_lst.Length + 1);
 
-            lst_int = Interval.FromFromLen(lst_int.From, lst_int.Length + 1);
-
-            return lst_int.Contains(index) ? new TxtPos(ln_its.Length, index - lst_int.From + 1) : throw new Crash();
+            return ln_lst.Contains(index) ?
+               new TxtPos(ln_its.Length, index - ln_lst.From + 1 + 1) :
+               throw new Crash();
          }
       }
 
@@ -1387,25 +1374,9 @@ namespace Gate.ToolsView.TextCtrl
       /// <returns></returns>
       public int MthGetCol(int index)
       {
-         if (index <= 0 || index >= PpContentText.Length) { return -1; }
-         else
-         {
-            var ln_its = PpLineIntervals;
+         var pos = MthGetTxtPos(index);
 
-            for (var i = 0; i < ln_its.Length - 1; i++)
-            {
-               if (index >= ln_its[i].From && index < ln_its[i + 1].From)
-               {
-                  return index - ln_its[i].From + 1;
-               }
-            }
-
-            var lst_int = ln_its.Last();
-
-            lst_int = Interval.FromFromLen(lst_int.From, lst_int.Length + 1);
-
-            return lst_int.Contains(index) ? index - lst_int.From + 1 : throw new Crash();
-         }
+         return pos == null ? -1 : pos.Line;
       }
 
       /// <summary>
@@ -1629,7 +1600,7 @@ namespace Gate.ToolsView.TextCtrl
       private void PpScintilla_Delete(object? sender, ModificationEventArgs e) =>
          OnDocumentDelete?.Invoke(sender, e.Position, e.Text.Nn().Length, e.Text);
 
-      private void PpScintilla_Insert(object? sender, ModificationEventArgs e) => 
+      private void PpScintilla_Insert(object? sender, ModificationEventArgs e) =>
          OnDocumentInsert?.Invoke(sender, e.Position, e.Text);
 
       void IControlWithManagedCmds.OnConnected(CmdContainer cmdContainer)
