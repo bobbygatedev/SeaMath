@@ -1,9 +1,11 @@
 ﻿using Gate.Dock.DockApp;
 using Gate.Dock.DockAppWidgets;
 using Gate.Dock.DockDocu;
+using Gate.Dock.DockTab;
 using Gate.Tools.Extensions;
 using Gate.ToolsView.AppParams;
 using Gate.ToolsView.MenuCommand;
+using Gate.ToolsView.TextCtrl;
 using Gate.ToolsView.TextSearch;
 using static Gate.ToolsView.MenuCommand.CmdMenu;
 
@@ -17,6 +19,7 @@ namespace Gate.Dock.DockAppMenu
       public const string MENU_ID = "Menu.Edit";
       public const string SUB_MENU_OUTLINING_ID = "Menu.Edit.Outlining";
       public const string SUB_MENU_BOOKMARK_ID = "Menu.Edit.Bookmarks";
+      public const string SUB_MENU_NEW_LINE_TYPE = "Menu.Edit.NewLineType";
 
       public const string CMD_OUTLINING_TOGGLE = "Cmd.Edit.Outlining.Toggle";
       public const string CMD_OUTLINING_TOGGLE_ALL = "Cmd.Edit.Outlining.ToggleAll";
@@ -45,7 +48,9 @@ namespace Gate.Dock.DockAppMenu
 
       public GateDockAppMenuBuilderEdit(GateDockApp app) : base(app, MENU_ID, "&Edit") => app.OnLoadFinished += App_OnLoadFinished;
 
-
+      /// <summary>
+      /// 
+      /// </summary>
       public class SubMenuOutliningBuilder : GateDockAppMenuBuilder
       {
          public SubMenuOutliningBuilder(GateDockApp app) : base(app, SUB_MENU_OUTLINING_ID, "&Outlining") { }
@@ -73,6 +78,9 @@ namespace Gate.Dock.DockAppMenu
          protected override void myCustomInit(CmdMenu cmdMenu) { }
       }
 
+      /// <summary>
+      /// 
+      /// </summary>
       public class SubMenuBookmarksBuilder : GateDockAppMenuBuilder
       {
          public SubMenuBookmarksBuilder(GateDockApp app) : base(app, SUB_MENU_BOOKMARK_ID, "&Bookmarks") { }
@@ -92,6 +100,50 @@ namespace Gate.Dock.DockAppMenu
          protected override Image? myGetCmdImage(Cmd cmd) => null;
 
          protected override void myCustomInit(CmdMenu cmdMenu) { }
+      }
+
+      /// <summary>
+      /// 
+      /// </summary>
+      public class SubMenuNewLineTypeBuilder : SubMenuByEnumOptions<GateTextNewLineType>
+      {
+         private IGateDockDocuText? myTextDocSelected;
+
+         public SubMenuNewLineTypeBuilder(GateDockApp app) : base(SUB_MENU_NEW_LINE_TYPE, "&EOL") => App = app;
+
+         public GateDockApp App { get; }
+
+         protected override Image? myGetCmdImage(Cmd cmd) => null;
+
+         protected override void myCustomInit(CmdMenu cmdMenu)
+         {
+            base.myCustomInit(cmdMenu);
+
+            App.MainForm.OnTabPageCurrentChanged += MainForm_OnTabPageCurrentChanged;
+         }
+
+         private void MainForm_OnTabPageCurrentChanged(object? sender, Control? newTopLevelPage)
+         {
+            myTextDocSelected = newTopLevelPage as IGateDockDocuText;
+
+            foreach (var cmd in Object?.AllCmds.ToArray() ?? [])
+            {
+               cmd.IsVisible = myTextDocSelected != null;
+            }
+
+            if (myTextDocSelected != null)
+            {
+               Value = myTextDocSelected.NewLineType;
+            }
+         }
+
+         protected override void myActionOnValueChange(GateTextNewLineType value)
+         {
+            if (myTextDocSelected != null)
+            {
+               myTextDocSelected.NewLineType = value;
+            }
+         }
       }
 
       [CmdDef(Id = CmdCommonlyUsedIds.CUT, Caption = "Cut&", ShortCut = Keys.Control | Keys.X)]
@@ -200,14 +252,32 @@ namespace Gate.Dock.DockAppMenu
       [Submenu]
       public SubMenuOutliningBuilder GetSubMenuOutliningBuilder() => new(App);
 
+      [Submenu]
+      public SubMenuNewLineTypeBuilder GetSubMenuNewLineTypeBuilder() => new(App);
+
       protected override Image? myGetCmdImage(Cmd cmd) => null;
 
-      protected override void myCustomInit(CmdMenu cmdMenu) => cmdMenu.Commands["Cmd.Edit.ViewLineNumber"].AssociateBooleanParamToCheck(App.StateContainer.Params.AreLineNumberActive);
+      protected override void myCustomInit(CmdMenu cmdMenu)
+      {
+         cmdMenu.Commands[CMD_VIEW_LINE_NUMBER].AssociateBooleanParamToCheck(App.StateContainer.Params.AreLineNumberActive);
+
+         App.MainForm.OnTabCurrentChanged += MainForm_OnTabCurrentChanged;
+      }
+
+      private void MainForm_OnTabCurrentChanged(object? sender, GateDockTabCtrl? tabCtrl)
+      {
+         var cms = (MainForm.PpCmdMainMenu?.AllCmds).NnOrCrash();
+         var is_txt = tabCtrl is IGateDockDocuText;
+         var txt_ctr = tabCtrl as IGateDockDocuText;
+
+         cms[CMD_FIND].IsEnabled = is_txt;
+         cms[CMD_FIND_REPLACE].IsEnabled = is_txt;
+      }
 
       private void App_OnLoadFinished(GateDockApp app)
       {
          var obs = App.AppMenuHelper.ControlWithCommandObserver.NnOrCrash();
-         
+
          obs.AddDefault(new CmdManagedByControlObserver.Default(CmdCommonlyUsedIds.CUT, false, true));
          obs.AddDefault(new CmdManagedByControlObserver.Default(CmdCommonlyUsedIds.COPY, false, true));
          obs.AddDefault(new CmdManagedByControlObserver.Default(CmdCommonlyUsedIds.PASTE, false, true));

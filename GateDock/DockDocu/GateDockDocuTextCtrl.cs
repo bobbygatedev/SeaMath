@@ -15,6 +15,7 @@ using Gate.ToolsView.MenuExtended;
 using Gate.ToolsView.TextCtrl;
 using ScintillaNET.Gate;
 using System.ComponentModel;
+using System.Text;
 using static Gate.ToolsView.TextCtrl.GateTextControl;
 
 namespace Gate.Dock.DockDocu
@@ -91,7 +92,7 @@ namespace Gate.Dock.DockDocu
       private void CtrlText_OnDocumentBeforeDelete(
          object? sender, int documentIndex, int numCharDeleted, TxtPos deleteFrom, TxtPos deleteTo)
       {
-         var fl = myGetFullLineDeletion(deleteFrom,deleteTo,documentIndex);
+         var fl = myGetFullLineDeletion(deleteFrom, deleteTo, documentIndex);
 
          if (fl.Length > 0)
          {
@@ -508,6 +509,18 @@ namespace Gate.Dock.DockDocu
       }
 
       bool IGateDockDocuText.IsSaved => !PpIsModified || PpDocuPath.IsEmpty();
+
+      GateTextNewLineType IGateDockDocuText.NewLineType
+      {
+         get => CtrlText.PpNewLineType;
+         set => CtrlText.PpNewLineType = value;
+      }
+
+      Encoding IGateDockDocuText.Encoding
+      {
+         get => CtrlText.PpEncoding;
+         set => CtrlText.PpEncoding = value;
+      }
 
       public GateDockDocuMarkerBookmark? MthToggleBookmark()
       {

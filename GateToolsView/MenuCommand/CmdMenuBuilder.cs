@@ -31,6 +31,82 @@ namespace Gate.ToolsView.MenuCommand
       }
 
       /// <summary>
+      /// Create a submenu with a command for each enum value. The command is checked when the value is selected.
+      /// </summary>
+      /// <typeparam name="E"></typeparam>
+      public abstract class SubMenuByEnumOptions<E> : CmdMenuBuilder where E : Enum
+      {
+         private readonly Dictionary<E, Cmd> myDict = new();
+
+         private E? myValue;
+
+         protected SubMenuByEnumOptions(string id, string? caption) : base(id, caption) { }
+
+         protected abstract void myActionOnValueChange(E? value);
+
+         public E? Value
+         {
+            get => myValue;
+
+            set
+            {
+               myValue = value;
+
+               foreach (var cmd in myDict.Values)
+               {
+                  cmd.IsChecked = false;
+               }
+
+               if (myValue != null)
+               {
+                  myDict[myValue].IsChecked = true;
+               }
+
+               myActionOnValueChange(myValue);
+            }
+         }
+
+         protected virtual string myGetId(E label) =>
+            label.GetAttribute<CmdDefAttribute>()?.Id ?? $"{Id}.{label.ToString().ToUpper()}";
+
+         protected virtual string? myGetCaption(E label) =>
+            label.GetAttribute<CmdDefAttribute>()?.Caption ?? label.ToString();
+
+         protected Cmd myGetCmd(E label)
+         {
+            var atr = label.GetAttribute<CmdDefAttribute>();
+            var cmd = atr != null ? GetCmd(atr, myGetId(label)) : new Cmd(myGetId(label));
+
+            cmd.Caption = myGetCaption(label);
+
+            return cmd;
+         }
+
+         protected override void myCustomInit(CmdMenu cmdMenu)
+         {
+            foreach (var lab in Enum.GetValues(typeof(E)).Cast<E>())
+            {
+               var cmd = new Cmd(myGetId(lab), myGetCaption(lab));
+
+               cmd = myGetCmd(lab);
+
+               myDict[lab] = cmd;
+               cmdMenu.AddCommand(cmd, false);
+               cmd.Action = (c) =>
+               {
+                  Value = myDict.FirstOrCrash(k => ReferenceEquals(k.Value, c)).Key;
+                  c.IsChecked = true;
+
+                  foreach (var c1 in myDict.Values.Except([c]))
+                  {
+                     c1.IsChecked = false;
+                  }
+               };
+            }
+         }
+      }
+
+      /// <summary>
       /// 
       /// </summary>
       public abstract class Part : IPartBuilder
@@ -269,7 +345,7 @@ namespace Gate.ToolsView.MenuCommand
          public override bool Build(CmdMenu? cmdMenu)
          {
             MenuBuilder.myCustomInit(cmdMenu ?? throw new Crash());
-            
+
             return true;
          }
       }
@@ -305,7 +381,7 @@ namespace Gate.ToolsView.MenuCommand
                var bls = mts.Select(m => m.Invoke(this, []) as CmdMenuBuilder).Where(b => b?.Id != null).ToArray();
 
                //recursively
-               myMeAndAllSubMenuBuilders = 
+               myMeAndAllSubMenuBuilders =
                   [.. res.Concat(bls.Concat(bls.SelectMany(b => b?.MeAndAllSubMenuBuilders ?? []))).
                   Nn().Distinct()];
             }
@@ -379,20 +455,30 @@ namespace Gate.ToolsView.MenuCommand
 
       public override CmdMenu GetBlankObject() => new CmdMenu(true, Id);
 
+      public Cmd GetCmd(CmdDefAttribute cmdDefAttribute, string? id = null)
+      {
+         var cmd = new Cmd(id ?? cmdDefAttribute.Id, cmdDefAttribute.Caption);
+
+         cmd.ShortCut = cmdDefAttribute.ShortCut;
+         cmd.ShortCut2 = cmdDefAttribute.ShortCut2;
+         cmd.Image = myGetCmdImage(cmd) ?? cmdDefAttribute.Image;
+
+         return cmd;
+      }
+
       public Cmd GetCmd(MethodInfo method)
       {
          var cmd_atr = method.GetCustomAttribute<CmdDefAttribute>();
 
          if (method.GetCustomAttributes().Count() == 1 && cmd_atr != null)
          {
-            var cmd = new Cmd(cmd_atr.Id, cmd_atr.Caption);
             var prs = method.GetParameters();
+            var cmd = GetCmd(cmd_atr);
 
-            cmd.ShortCut = cmd_atr.ShortCut;
-            cmd.ShortCut2 = cmd_atr.ShortCut2;
-            cmd.Image = myGetCmdImage(cmd) ?? cmd_atr.Image;
-
-            if (prs.Length == 0 || prs.Length == 1 && prs[0].ParameterType == typeof(Cmd)) { cmd.Action = c => myInvoke(method, c); }
+            if (prs.Length == 0 || prs.Length == 1 && prs[0].ParameterType == typeof(Cmd))
+            {
+               cmd.Action = c => myInvoke(method, c);
+            }
             else { throw new Crash($"{cmd.Id} Cmd.Action not of type Action() or Action(Cmd)"); }
 
             return cmd;

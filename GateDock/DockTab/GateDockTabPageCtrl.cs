@@ -7,7 +7,9 @@ using System.ComponentModel;
 namespace Gate.Dock.DockTab
 {
    /// <summary>
-   /// Ctrl can be tabbed into tab control, base for document(implementing IGateDockDocu) and simple tab control(NOT implementing IGateDockDocu).
+   /// Ctrl can be tabbed into tab control, base for document(implementing  
+   /// <see cref="Gate.Dock.DockDocu.IGateDockDocu"/>)
+   /// and simple tab control(NOT implementing <see cref="Gate.Dock.DockDocu.IGateDockDocu"/>).
    /// </summary>
    public partial class GateDockTabPageCtrl : UserControl, IGateDockCtrlWithSkin
    {

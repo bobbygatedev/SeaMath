@@ -37,6 +37,7 @@ namespace Gate.ToolsView.TextCtrl
       public const int FOLD_MARGIN_IDX = 2;
 
       private event OnCmdStateUpdateHandler? myOnCmdStateUpdate;
+      private GateTextNewLineType myNewLineType = GateTextNewLineType.crlf;
 
       public event OnDocumentInsertHandler? OnDocumentInsert;
       public event OnDocumentBeforeInsertHandler? OnDocumentBeforeInsert;
@@ -498,7 +499,11 @@ namespace Gate.ToolsView.TextCtrl
             }
          }
 
-         private void myDoUpdateLabelInfo() => TextControl.CtrlLabelInfo.Text = $"{TextControl.PpEncoding.EncodingName} Ln:{TextControl.PpCurrLine} Cl:{TextControl.PpCurrCol}";
+         private void myDoUpdateLabelInfo() =>
+             TextControl.CtrlLabelInfo.Text =
+                $"{TextControl.PpEncoding.EncodingName} " +
+                $"{TextControl.PpNewLineType.ToString().ToUpper()} " +
+                $"Ln:{TextControl.PpCurrLine} Cl:{TextControl.PpCurrCol}";
 
          public GateTextControl TextControl { get; }
 
@@ -777,6 +782,39 @@ namespace Gate.ToolsView.TextCtrl
          get => myEncoding ?? DefaultEncoding;
          set => myEncoding = value;
       }
+
+      /// <summary>
+      /// Tipo di new line del documento. Impostandola si converte anche il contenuto
+      /// esistente e si imposta il new line inserito dal tasto Invio.
+      /// </summary>
+      [Browsable(false)]
+      [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+      public GateTextNewLineType PpNewLineType
+      {
+         get => myNewLineType;
+         set
+         {
+            if (myNewLineType == value) { return; }
+
+            myNewLineType = value;
+
+            var eol = myToScintillaEol(value);
+
+            PpScintilla.EolMode = eol;
+            PpScintilla.ConvertEols(eol);
+         }
+      }
+
+      /// <summary>
+      /// Stringa del new line corrente (utile in salvataggio / inserimenti).
+      /// </summary>
+      [Browsable(false)]
+      public string PpNewLineString => PpNewLineType switch
+      {
+         GateTextNewLineType.crlf => "\r\n",
+         GateTextNewLineType.cr => "\r",
+         _ => "\n",
+      };
 
       [Browsable(false)]
       public GateTextLexer? PpLexer
@@ -1222,6 +1260,11 @@ namespace Gate.ToolsView.TextCtrl
          PpIsReadOnly = false;
          PpLexer = lex;
          PpScintilla.OpenFile(path, PpEncoding = PpEncodingRetriever.FromPath(path));
+
+         // Detect new line from content (without converting it).
+         myNewLineType = myDetectNewLineType(PpScintilla.Text);
+         PpScintilla.EolMode = myToScintillaEol(myNewLineType);
+
          PpScintilla.SetSavePoint();
          PpScintilla.EmptyUndoBuffer();
       }
@@ -1243,7 +1286,19 @@ namespace Gate.ToolsView.TextCtrl
       /// </summary>
       /// <param name="path">Path where save content.</param>
       /// <exception cref="System.IO.IOException"></exception>
-      public void MthSaveFileCopy(string path) => File.WriteAllText(path, PpScintilla.Text, PpEncoding);
+      public void MthSaveFileCopy(string path)
+      {
+         var txt = PpScintilla.Text
+            .Replace("\r\n", "\n")
+            .Replace("\r", "\n");
+
+         if (PpNewLineType != GateTextNewLineType.lf)
+         {
+            txt = txt.Replace("\n", PpNewLineString);
+         }
+
+         File.WriteAllText(path, txt, PpEncoding);
+      }
 
       /// <summary>
       /// 
@@ -1359,11 +1414,7 @@ namespace Gate.ToolsView.TextCtrl
                }
             }
 
-            ln_lst = Interval.FromFromLen(ln_lst.From, ln_lst.Length + 1);
-
-            return ln_lst.Contains(index) ?
-               new TxtPos(ln_its.Length, index - ln_lst.From + 1 + 1) :
-               throw new Crash();
+            return new TxtPos(ln_its.Length, index - ln_lst.From + 1 + 1);
          }
       }
 
@@ -1605,6 +1656,42 @@ namespace Gate.ToolsView.TextCtrl
 
       void IControlWithManagedCmds.OnConnected(CmdContainer cmdContainer)
       {
+      }
+
+      private static Eol myToScintillaEol(GateTextNewLineType type) => type switch
+      {
+         GateTextNewLineType.crlf => Eol.CrLf,
+         GateTextNewLineType.cr => Eol.Cr,
+         _ => Eol.Lf,
+      };
+
+      /// <summary>
+      /// Detect predominant new line in a text; if no new lines are present, returns the platform default.
+      /// </summary>
+      private static GateTextNewLineType myDetectNewLineType(string text)
+      {
+         var crlf = 0;
+         var lf = 0;
+         var cr = 0;
+
+         for (var i = 0; i < text.Length; i++)
+         {
+            if (text[i] == '\r')
+            {
+               if (i + 1 < text.Length && text[i + 1] == '\n') { crlf++; i++; }
+               else { cr++; }
+            }
+            else if (text[i] == '\n') { lf++; }
+         }
+
+         if (crlf == 0 && lf == 0 && cr == 0)
+         {
+            return Environment.NewLine == "\r\n" ? GateTextNewLineType.crlf : GateTextNewLineType.lf;
+         }
+
+         if (crlf >= lf && crlf >= cr) { return GateTextNewLineType.crlf; }
+
+         return lf >= cr ? GateTextNewLineType.lf : GateTextNewLineType.cr;
       }
    }
 }

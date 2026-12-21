@@ -1,5 +1,6 @@
 ﻿using Gate.Tools.Text;
 using Gate.ToolsView.TextCtrl;
+using System.Text;
 
 namespace Gate.Dock.DockDocu
 {
@@ -97,6 +98,16 @@ namespace Gate.Dock.DockDocu
       /// Selection token or null when no selection.
       /// </summary>
       TxtToken? PpSelection { get; }
+
+      /// <summary>
+      /// 
+      /// </summary>
+      GateTextNewLineType NewLineType { get; set; }
+
+      /// <summary>
+      /// 
+      /// </summary>
+      Encoding Encoding { get; set; }
 
       /// <summary>
       /// 
