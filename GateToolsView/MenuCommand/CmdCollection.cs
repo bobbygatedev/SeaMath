@@ -22,6 +22,26 @@ namespace Gate.ToolsView.MenuCommand
          return cmd != null;
       }
 
+      public bool IsEnableAll
+      {
+         get => this.All(c => c.IsEnabled);
+
+         set
+         {
+            foreach (var itm in this) { itm.IsEnabled = value; }
+         }
+      }
+
+      public bool IsVisibleAll
+      {
+         get => this.All(c => c.IsVisible);
+
+         set
+         {
+            foreach (var itm in this) { itm.IsVisible = value; }
+         }
+      }
+
       public IEnumerator<Cmd> GetEnumerator() => Items.ToList().GetEnumerator();
 
       IEnumerator IEnumerable.GetEnumerator() => Items.GetEnumerator();

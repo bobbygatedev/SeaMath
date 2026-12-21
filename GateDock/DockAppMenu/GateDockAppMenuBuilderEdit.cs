@@ -3,6 +3,7 @@ using Gate.Dock.DockAppWidgets;
 using Gate.Dock.DockDocu;
 using Gate.Dock.DockTab;
 using Gate.Tools.Extensions;
+using Gate.Tools.Text.Encode;
 using Gate.ToolsView.AppParams;
 using Gate.ToolsView.MenuCommand;
 using Gate.ToolsView.TextCtrl;
@@ -42,6 +43,8 @@ namespace Gate.Dock.DockAppMenu
       public const string CMD_VIEW_LINE_NUMBER = "Cmd.Edit.ViewLineNumber";
       public const string CMD_VIEW_OPTIONS = "Cmd.Edit.ViewOptions";
       public const string CMD_VIEW_MENU_MANAGER = "Cmd.Edit.ViewMenuManager";
+
+      private readonly static GateTextEncodingComparer myEncodeComparer = new GateTextEncodingComparer();
 
       private AppParamContainerForm? myOptionsForm = null;
       private Form? myMenuManagerForm = null;
@@ -125,11 +128,7 @@ namespace Gate.Dock.DockAppMenu
          private void MainForm_OnTabPageCurrentChanged(object? sender, Control? newTopLevelPage)
          {
             myTextDocSelected = newTopLevelPage as IGateDockDocuText;
-
-            foreach (var cmd in Object?.AllCmds.ToArray() ?? [])
-            {
-               cmd.IsVisible = myTextDocSelected != null;
-            }
+            Object.NnOrCrash().AllCmds.IsVisibleAll = myTextDocSelected != null;
 
             if (myTextDocSelected != null)
             {
@@ -255,23 +254,58 @@ namespace Gate.Dock.DockAppMenu
       [Submenu]
       public SubMenuNewLineTypeBuilder GetSubMenuNewLineTypeBuilder() => new(App);
 
+      [Submenu]
+      public SubMenuEncodingBuilder GetGateTextImpl() => new(App);
+
+
       protected override Image? myGetCmdImage(Cmd cmd) => null;
 
       protected override void myCustomInit(CmdMenu cmdMenu)
       {
          cmdMenu.Commands[CMD_VIEW_LINE_NUMBER].AssociateBooleanParamToCheck(App.StateContainer.Params.AreLineNumberActive);
 
-         App.MainForm.OnTabCurrentChanged += MainForm_OnTabCurrentChanged;
+         App.MainForm.OnTabPageCurrentChanged += MainForm_OnTabPageCurrentChanged; 
       }
 
-      private void MainForm_OnTabCurrentChanged(object? sender, GateDockTabCtrl? tabCtrl)
+      public class SubMenuEncodingBuilder : GateTextEncodingMenuBuilder
+      {
+         private IGateDockDocuText? myDocuText;
+
+         public SubMenuEncodingBuilder(GateDockApp app) : base($"{MENU_ID}.ENCODING") => App = app;
+
+         public GateDockApp App { get; }
+
+         protected override void myActionOnEncodingInfoChange(GateTextEncodingInfo? encodingInfo)
+         {
+            if (myDocuText != null)
+            {
+               myDocuText.Encoding = encodingInfo.NnOrCrash().Encoding;
+            }
+         }
+
+         protected override void myCustomInit(CmdMenu cmdMenu)
+         {
+            base.myCustomInit(cmdMenu);
+
+            App.MainForm.OnTabPageCurrentChanged += MainForm_OnTabPageCurrentChanged;
+         }
+
+         private void MainForm_OnTabPageCurrentChanged(object? sender, Control? newTopLevelPage)
+         {
+            myDocuText = newTopLevelPage as IGateDockDocuText;
+            Object.NnOrCrash().AllCmds.IsEnableAll = myDocuText != null;
+            EncodingInfo = GateTextEncodingCatalog.All.FirstOrDefault(ei =>  
+               myEncodeComparer.Compare(ei.Encoding,  myDocuText?.Encoding)==0);
+         }
+      }
+
+      private void MainForm_OnTabPageCurrentChanged(object? sender, Control? newTopLevelPage)
       {
          var cms = (MainForm.PpCmdMainMenu?.AllCmds).NnOrCrash();
-         var is_txt = tabCtrl is IGateDockDocuText;
-         var txt_ctr = tabCtrl as IGateDockDocuText;
+         var txt_ctr = newTopLevelPage as IGateDockDocuText;
 
-         cms[CMD_FIND].IsEnabled = is_txt;
-         cms[CMD_FIND_REPLACE].IsEnabled = is_txt;
+         cms[CMD_FIND].IsEnabled = txt_ctr != null;
+         cms[CMD_FIND_REPLACE].IsEnabled = txt_ctr != null;
       }
 
       private void App_OnLoadFinished(GateDockApp app)

@@ -20,7 +20,7 @@ namespace Gate.ToolsView.MenuCommand
          Id = Cmd.GetUniqueId(id);
          IsDefault = isDefault;
          Commands = new CmdCollection(() => SubItems.OfType<Cmd.Slot>().Select(s => s.Cmd).ToArray());
-         AllCmds = new CmdCollection(() => AllDescendant.OfType<CmdMenu>().SelectMany(m => m.Commands).Distinct().ToArray());
+         AllCmds = new CmdCollection(myGetAllSubCommands);
       }
 
       /// <summary>
@@ -389,6 +389,11 @@ namespace Gate.ToolsView.MenuCommand
          return AddSubMenu(cmd_ref);
       }
 
+      /// <summary>
+      /// 
+      /// </summary>
+      /// <param name="subMenu"></param>
+      /// <returns></returns>
       public Ref? AddSubMenu(Ref subMenu) => InsertSubMenu(SubItems.Length, subMenu);
 
       /// <summary>
@@ -412,5 +417,16 @@ namespace Gate.ToolsView.MenuCommand
       }
 
       public override string ToString() => $"Menu Id={Id}";
+
+      /// <summary>
+      /// Recursively gets all command and commands of sub-menus
+      /// </summary>
+      /// <returns></returns>
+      private Cmd[] myGetAllSubCommands()
+      {
+         var rfs = SubItems.OfType<CmdMenu.Ref>().ToArray();
+
+         return Commands.Concat(rfs.SelectMany(r => r.CmdMenu.myGetAllSubCommands())).ToArray();
+      }
    }
 }

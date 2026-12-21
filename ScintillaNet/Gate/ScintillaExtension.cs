@@ -177,5 +177,7 @@ namespace ScintillaNET.Gate
             }
          }
       }
+
+      public void SetAsModified() => DirectMessage(NativeMethods.SCN_MODIFYATTEMPTRO, new IntPtr(1), IntPtr.Zero);
    }
 }

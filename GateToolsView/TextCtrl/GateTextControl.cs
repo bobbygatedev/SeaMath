@@ -36,6 +36,8 @@ namespace Gate.ToolsView.TextCtrl
       public const int BOOKMARK_MARGIN_IDX = 1;
       public const int FOLD_MARGIN_IDX = 2;
 
+      private readonly static GateTextEncodingComparer myEncodeComparer = new GateTextEncodingComparer();
+
       private event OnCmdStateUpdateHandler? myOnCmdStateUpdate;
       private GateTextNewLineType myNewLineType = GateTextNewLineType.crlf;
 
@@ -43,6 +45,7 @@ namespace Gate.ToolsView.TextCtrl
       public event OnDocumentBeforeInsertHandler? OnDocumentBeforeInsert;
       public event OnDocumentDeleteHandler? OnDocumentDelete;
       public event OnDocumentBeforeDeleteHandler? OnDocumentBeforeDelete;
+      public event EventHandler? OnEncodingChange;
 
       public event EventHandler<EventArgs> OnSavePointLeft
       {
@@ -89,6 +92,7 @@ namespace Gate.ToolsView.TextCtrl
       private Color mySelectionForeColor = Color.Empty;
       private ITxtEncodingRetriever? myEncodingRetriever = null;
       private InnerUpdateThread myUpdateThread;
+      private bool myIsEncodingChanged = false;
 
       public GateTextControl()
       {
@@ -499,9 +503,12 @@ namespace Gate.ToolsView.TextCtrl
             }
          }
 
+         /// <summary>
+         /// 
+         /// </summary>
          private void myDoUpdateLabelInfo() =>
              TextControl.CtrlLabelInfo.Text =
-                $"{TextControl.PpEncoding.EncodingName} " +
+                $"{TextControl.PpEncodingName} " +
                 $"{TextControl.PpNewLineType.ToString().ToUpper()} " +
                 $"Ln:{TextControl.PpCurrLine} Cl:{TextControl.PpCurrCol}";
 
@@ -775,17 +782,40 @@ namespace Gate.ToolsView.TextCtrl
          }
       }
 
-      [Browsable(false)]
-      [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+      /// <summary>
+      /// 
+      /// </summary>
+      public GateTextEncodingInfo? PpEncodingInfo { get; private set; }
+
+      /// <summary>
+      /// 
+      /// </summary>
       public Encoding PpEncoding
       {
          get => myEncoding ?? DefaultEncoding;
-         set => myEncoding = value;
+         set
+         {
+            if (myEncodeComparer.Compare(myEncoding, value) != 0)
+            {
+               myEncoding = value;
+               myUpdateThread.Enqueue(InnerUpdateThread.FlagsType.selection);// updates label
+               OnEncodingChange?.Invoke(this, EventArgs.Empty);
+               PpEncodingInfo = GateTextEncodingCatalog.All.FirstOrDefault(ei => myEncodeComparer.Compare(ei.Encoding, myEncoding) == 0);
+               myIsEncodingChanged = true;
+               PpScintilla.SetAsModified();
+            }
+         }
       }
 
       /// <summary>
-      /// Tipo di new line del documento. Impostandola si converte anche il contenuto
-      /// esistente e si imposta il new line inserito dal tasto Invio.
+      /// 
+      /// </summary>
+      public string? PpEncodingName => PpEncodingInfo?.DisplayName ?? PpEncoding?.EncodingName;
+
+
+      /// <summary>
+      /// New line Type of document. 
+      /// By changing it content changes as well
       /// </summary>
       [Browsable(false)]
       [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -806,7 +836,7 @@ namespace Gate.ToolsView.TextCtrl
       }
 
       /// <summary>
-      /// Stringa del new line corrente (utile in salvataggio / inserimenti).
+      /// Current new line string.
       /// </summary>
       [Browsable(false)]
       public string PpNewLineString => PpNewLineType switch
@@ -883,7 +913,11 @@ namespace Gate.ToolsView.TextCtrl
       /// <summary>
       /// 
       /// </summary>
-      public GateTextAnnotationMode PpAnnotationMode { get => (GateTextAnnotationMode)PpScintilla.AnnotationVisible; set => PpScintilla.AnnotationVisible = (Annotation)value; }
+      public GateTextAnnotationMode PpAnnotationMode
+      {
+         get => (GateTextAnnotationMode)PpScintilla.AnnotationVisible;
+         set => PpScintilla.AnnotationVisible = (Annotation)value;
+      }
 
       /// <summary>
       /// 
@@ -1004,22 +1038,38 @@ namespace Gate.ToolsView.TextCtrl
       /// <summary>
       /// 
       /// </summary>
-      public Color PpScrollBarBackColor { get => CtrlScrollBarH.BackColor; set => CtrlScrollBarH.BackColor = CtrlScrollBarV.BackColor = value; }
+      public Color PpScrollBarBackColor
+      {
+         get => CtrlScrollBarH.BackColor;
+         set => CtrlScrollBarH.BackColor = CtrlScrollBarV.BackColor = value;
+      }
 
       /// <summary>
       /// 
       /// </summary>
-      public Color PpScrollBarArrowColor { get => CtrlScrollBarH.PpArrowColor; set => CtrlScrollBarH.PpArrowColor = CtrlScrollBarV.PpArrowColor = value; }
+      public Color PpScrollBarArrowColor
+      {
+         get => CtrlScrollBarH.PpArrowColor;
+         set => CtrlScrollBarH.PpArrowColor = CtrlScrollBarV.PpArrowColor = value;
+      }
 
       /// <summary>
       /// 
       /// </summary>
-      public Color PpScrollBarThumbColor { get => CtrlScrollBarH.PpGripColor; set => CtrlScrollBarH.PpGripColor = CtrlScrollBarV.PpGripColor = value; }
+      public Color PpScrollBarThumbColor
+      {
+         get => CtrlScrollBarH.PpGripColor;
+         set => CtrlScrollBarH.PpGripColor = CtrlScrollBarV.PpGripColor = value;
+      }
 
       /// <summary>
       /// 
       /// </summary>
-      public Color PpScrollBarThumbColorActive { get => CtrlScrollBarH.PpGripActiveColor; set => CtrlScrollBarH.PpGripActiveColor = CtrlScrollBarV.PpGripActiveColor = value; }
+      public Color PpScrollBarThumbColorActive
+      {
+         get => CtrlScrollBarH.PpGripActiveColor;
+         set => CtrlScrollBarH.PpGripActiveColor = CtrlScrollBarV.PpGripActiveColor = value;
+      }
 
       /// <summary>
       /// Scrollbar size
@@ -1035,7 +1085,7 @@ namespace Gate.ToolsView.TextCtrl
       [Browsable(false)]
       public bool PpIsModified
       {
-         get => PpScintilla.Modified;
+         get => PpScintilla.Modified || myIsEncodingChanged;
          set
          {
             if (!value) { PpScintilla.SetSavePoint(); }
@@ -1252,6 +1302,11 @@ namespace Gate.ToolsView.TextCtrl
          myListAnotation.Remove(annotation);
       }
 
+      /// <summary>
+      /// 
+      /// </summary>
+      /// <param name="path"></param>
+      /// <param name="forcedEncoding"></param>
       public void MthOpenFile(string path)
       {
          var ext = Path.GetExtension(PpOpenPath = path).ToLower();
@@ -1259,25 +1314,26 @@ namespace Gate.ToolsView.TextCtrl
 
          PpIsReadOnly = false;
          PpLexer = lex;
-         PpScintilla.OpenFile(path, PpEncoding = PpEncodingRetriever.FromPath(path));
+         PpScintilla.OpenFile(path, myEncoding = PpEncodingRetriever.FromPath(path));
 
          // Detect new line from content (without converting it).
          myNewLineType = myDetectNewLineType(PpScintilla.Text);
+         myIsReadOnly = true;
+         myIsEncodingChanged = false;
          PpScintilla.EolMode = myToScintillaEol(myNewLineType);
-
          PpScintilla.SetSavePoint();
          PpScintilla.EmptyUndoBuffer();
       }
-
       public void MthSaveFile(string path)
       {
          try
          {
             MthSaveFileCopy(path);
             PpOpenPath = path;
+            myIsEncodingChanged = false;
             PpScintilla.SetSavePoint();
          }
-         catch (System.IO.IOException) { MessageBox.Show("Can't save " + path); }
+         catch (System.IO.IOException) { MessageBox.Show($"Can't save {path}"); }
          catch (Exception exc) { throw new Crash(exc); }
       }
 

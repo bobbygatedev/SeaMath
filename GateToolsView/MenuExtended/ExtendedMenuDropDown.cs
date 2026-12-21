@@ -186,7 +186,7 @@ namespace Gate.ToolsView.MenuExtended
 
       private void DockMenuStrip_Opening(object? sender, System.ComponentModel.CancelEventArgs e)
       {
-         foreach (var itm in myGetItemsRecursively(Items.OfType<ToolStripMenuItem>().ToArray())) { itm.ForeColor = ForeColor; }
+         foreach (var itm in myGetItemsRecursively(Items.OfType<ToolStripMenuItem>())) { itm.ForeColor = ForeColor; }
 
          if (PpBackColorSelected != Color.Empty && myMenuButton != null)
          {
@@ -198,7 +198,10 @@ namespace Gate.ToolsView.MenuExtended
          }
       }
 
-      private ToolStripMenuItem[] myGetItemsRecursively(ToolStripMenuItem[] items) =>
-         items.Concat(items.SelectMany(i => myGetItemsRecursively(i.DropDownItems.Cast<ToolStripMenuItem>().ToArray()))).ToArray();
+      private ToolStripMenuItem[] myGetItemsRecursively(IEnumerable<ToolStripMenuItem> items)
+      {
+         return items.Concat(
+            items.SelectMany(i => myGetItemsRecursively(i.DropDownItems.OfType<ToolStripMenuItem>()))).ToArray();
+      }
    }
 }
