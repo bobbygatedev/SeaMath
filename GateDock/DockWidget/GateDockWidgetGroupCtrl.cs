@@ -1,6 +1,8 @@
 ﻿using Gate.Dock.DockSkin;
 using Gate.Tools;
+using Gate.Tools.Extensions;
 using Gate.ToolsView.Dockable;
+using Gate.ToolsView.Extended;
 using Gate.ToolsView.Extensions;
 using System.ComponentModel;
 using System.Data;
@@ -30,8 +32,18 @@ namespace Gate.Dock.DockWidget
 
          protected override void myUpdate(GateDockSkin skin, Control control)
          {
+            var ctr = control as ExtendedTabbedCtrl;
+
             control.BackColor = skin.Params.BackFrameColor.Value;
             control.ForeColor = skin.Params.ForeColor.Value;
+
+            if (ctr != null)
+            {
+               ctr.PpButtonForeColorVisibleOnly = skin.Params.ForeColor.Value;
+               ctr.PpButtonForeColorSelected = skin.Params.ForeColor.Value;
+               ctr.PpButtonBackColorSelected = skin.Params.WidgetSelectedColor.Value;
+               ctr.PpButtonBackColorVisibleOnly = skin.Params.WidgetVisibleOnlyColor.Value;
+            }
          }
       }
 
@@ -138,7 +150,11 @@ namespace Gate.Dock.DockWidget
 
       public void MthWidgetBring2Front(GateDockWidgetCtrl widget)
       {
-         if (PpWidgets.Contains(widget)) { CtrlDockTabbed.PpTabVisible = widget; }
+         if (PpWidgets.Contains(widget))
+         {
+            CtrlDockTabbed.PpTabVisible = widget;
+            widget.Focus();
+         }
       }
 
       internal void MthSaveLast()
@@ -191,7 +207,7 @@ namespace Gate.Dock.DockWidget
       /// <param name="sender">The control that raised the event.</param>
       /// <param name="newTabIdx">The index of the newly selected tab.</param>
       /// <param name="newTabbedControl">The control displayed in the newly selected tab.</param>
-      private void CtrlDockTabbed_OnSelectedTabChanged(object sender, int newTabIdx, Control? newTabbedControl) => 
+      private void CtrlDockTabbed_OnSelectedTabChanged(object sender, int newTabIdx, Control? newTabbedControl) =>
          (newTabbedControl as GateDockWidgetCtrl)?.Focus();
    }
 }

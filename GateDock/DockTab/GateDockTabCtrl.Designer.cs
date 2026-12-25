@@ -83,10 +83,10 @@ namespace Gate.Dock.DockTab
          this.CtrlTabbed.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
          this.CtrlTabbed.MinimumSize = new System.Drawing.Size(0, 20);
          this.CtrlTabbed.Name = "CtrlTabbed";
-         this.CtrlTabbed.PpButtonBackColorSelected = System.Drawing.Color.FromArgb(((int)(((byte)(128)))), ((int)(((byte)(128)))), ((int)(((byte)(255)))));
-         this.CtrlTabbed.PpButtonBackColorVisible = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(50)))), ((int)(((byte)(255)))));
-         this.CtrlTabbed.PpButtonForeColorSelected = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
-         this.CtrlTabbed.PpButtonForeColorVisible = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
+         this.CtrlTabbed.PpButtonBackColorSelected = Color.FromArgb(0, 50, 255);
+         this.CtrlTabbed.PpButtonBackColorVisibleOnly = Color.FromArgb(50, 50, 50);
+         this.CtrlTabbed.PpButtonForeColorSelected = Color.FromArgb(255, 255, 255);
+         this.CtrlTabbed.PpButtonForeColorVisibleOnly = Color.FromArgb(255, 255, 255);
          this.CtrlTabbed.PpButtonsPos = ExtendedTabbedCtrl.ButtonsPosEnum.up;
          this.CtrlTabbed.PpFixedTabHeight = 20;
          this.CtrlTabbed.PpHasCloseButton = true;

@@ -591,8 +591,9 @@ namespace Gate.Dock.DockDocu
 
       protected override void myActionOnGotFocus(object? sender)
       {
-         this.MthGetNephew<ScintillaExtension>()?.Focus();
          base.myActionOnGotFocus(sender);
+         this.MthGetNephew<ScintillaExtension>()?.MthBringToFront();
+         this.MthGetNephew<ScintillaExtension>()?.Focus();
       }
 
       protected override void myActionOnFactoryChange(GateDockTabPageFactory? factoryDocu)

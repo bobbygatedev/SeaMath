@@ -118,7 +118,10 @@ namespace Gate.Dock.DockDocu
                if (doc_ctr == null)
                {
                   var ext = Path.GetExtension(path);
-                  var fac = DocuFactories.FirstOrDefault(f => f.IsExtensionContained(ext)) ?? DefaultDocuFactory ?? throw new Crash();
+                  var fac = DocuFactories.
+                     FirstOrDefault(f => f.IsExtensionContained(ext)) ?? 
+                     DefaultDocuFactory ?? 
+                     throw new Crash();
 
                   doc_ctr = fac.MakeTabPageControl(mainForm);
                   LastFileDir = Path.GetDirectoryName(path);

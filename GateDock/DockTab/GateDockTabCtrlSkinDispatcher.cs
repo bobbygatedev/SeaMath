@@ -16,6 +16,10 @@ namespace Gate.Dock.DockDocu
             control.BackColor = skin.Params.BackFrameColor.Value;
             control.ForeColor = skin.Params.ForeColor.Value;
             control.Font = skin.Params.ControlsFont.Value;
+            control.PpButtonBackColorSelected = skin.Params.TabSelectedColor.Value;
+            control.PpButtonBackColorVisibleOnly = skin.Params.TabVisibleOnlyColor.Value;
+            control.PpButtonForeColorSelected = skin.Params.ForeColor.Value;
+            control.PpButtonForeColorVisibleOnly = skin.Params.ForeColor.Value;
          }
       }
 

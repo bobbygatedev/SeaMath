@@ -1,10 +1,18 @@
-﻿using System.IO.Pipes;
+﻿using Microsoft.Win32.SafeHandles;
+using System.IO.Pipes;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace Gate.Tools;
 
 public abstract class SingleInstanceApp
 {
+   [DllImport("kernel32.dll", SetLastError = true)]
+   static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint serverProcessId);
+
+   [DllImport("user32.dll", SetLastError = true)]
+   static extern bool AllowSetForegroundWindow(uint dwProcessId);
+
    private static SingleInstanceApp? myInstance;
 
    protected SingleInstanceApp()
@@ -68,20 +76,27 @@ public abstract class SingleInstanceApp
 
    private void SendToPrimary(string[] cmdLine, object? data)
    {
-      using var client = new NamedPipeClientStream(".", AppId, PipeDirection.Out);
+      using var cli = new NamedPipeClientStream(".", AppId, PipeDirection.Out);
 
-      client.Connect(2000);
+      cli.Connect(2000);
 
-      var payload = new InnerPayload
+      if (GetNamedPipeServerProcessId(cli.SafePipeHandle, out uint pid))
+      {
+         //before sending file
+         AllowSetForegroundWindow(pid);
+      }
+
+      var pay = new InnerPayload
       {
          CmdLine = cmdLine,
          Data = data
       };
 
-      string json = JsonSerializer.Serialize(payload);
+      var jso = JsonSerializer.Serialize(pay);
 
-      using var writer = new StreamWriter(client);
-      writer.Write(json);
-      writer.Flush();
+      using var wri = new StreamWriter(cli);
+
+      wri.Write(jso);
+      wri.Flush();
    }
 }

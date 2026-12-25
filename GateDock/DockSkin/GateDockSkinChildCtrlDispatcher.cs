@@ -133,7 +133,7 @@ namespace Gate.Dock.DockSkin
 
       protected virtual void myUpdateContextMenu(ContextMenuStrip contextMenu) => myUpdateContextMenuVisitor.Visit(mySkin, (dynamic)contextMenu);
 
-      protected virtual void myUpdate(GateDockSkin skin, Control control) =>
+      protected virtual void myUpdate(GateDockSkin? skin, Control control) =>
          myUpdateVisitor.Visit(skin, (dynamic)control);
    }
 }

@@ -137,7 +137,7 @@ namespace Gate.Dock.DockWidget
 
                PpRestoreSize = Size;
                myMainFrm.OnSkinChange += MyMainFrm_OnSkinChange;
-               myMainFrm.PpAllFocusedFormsObserver.OnFocusedControlChanged += PpAllFocusedFormsObserver_OnFocusedControlChanged;
+               myMainFrm.PpAllFocusedFormsObserver.OnFocusedControlChanged += myActionOnAnyFocusedChangeInApp;
             }
          }
       }
@@ -391,6 +391,16 @@ namespace Gate.Dock.DockWidget
          }
       }
 
+      protected virtual void myActionOnAnyFocusedChangeInApp(
+         ControlObservableFocusedAllForms sender, Control? oldFocusedControl, Control? focusedControl)
+      {
+         var col_sel = PpSkin != null ? PpSkin.Params.WidgetSelectedColor.Value : GateDockSkin.DefaultValues.WidgetSelectedColor;
+         var col_bor = PpSkin != null ? PpSkin.Params.BorderColor.Value : GateDockSkin.DefaultValues.BorderColor;
+
+         PpBorderColor = PpIsSelected ? col_sel : col_bor;
+         CtrlWidgetCaption.PpIsWidgetSelected = PpIsSelected;
+      }
+
       protected override void OnParentChanged(EventArgs e)
       {
          if (ParentForm is GateDockFloatContainerForm) { ParentForm.FormClosing += (s, e1) => myDoBeforeFloatingCloseAction(); }
@@ -461,16 +471,6 @@ namespace Gate.Dock.DockWidget
       }
 
       private void MyMainFrm_OnSkinChange(object? sender, GateDockSkin? skin) => PpSkin = skin;
-
-      private void PpAllFocusedFormsObserver_OnFocusedControlChanged(
-         ControlObservableFocusedAllForms sender, Control? oldFocusedControl, Control? focusedControl)
-      {
-         var col_sel = PpSkin != null ? PpSkin.Params.WidgetSelectedColor.Value : GateDockSkin.DefaultValues.WidgetSelectedColor;
-         var col_bor = PpSkin != null ? PpSkin.Params.BorderColor.Value : GateDockSkin.DefaultValues.BorderColor;
-
-         PpBorderColor = PpIsSelected ? col_sel : col_bor;
-         CtrlWidgetCaption.PpIsWidgetSelected = PpIsSelected;
-      }
 
       public override string ToString() => $"Widget {GetType().Name} {PpTitle}";
    }

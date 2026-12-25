@@ -2,8 +2,12 @@ using Gate.Dock.DockApp;
 using Gate.Dock.DockFactories;
 using Gate.Dock.DockSkin;
 using Gate.Dock.DockWidget;
+using Gate.Tools.Extensions;
 using Gate.ToolsView.ConIO;
+using Gate.ToolsView.ControlObserve;
+using Gate.ToolsView.Extensions;
 using Gate.ToolsView.MenuCommand;
+using ScintillaNET.Gate;
 
 namespace Gate.SeaMathGatePadPlugin
 {
@@ -17,6 +21,8 @@ namespace Gate.SeaMathGatePadPlugin
    /// use within the application's dockable UI framework.</remarks>
    public partial class SeaMathGatePadConsoleWidget : GateDockWidgetCtrl
    {
+      private readonly Control[] myNephews;
+
       /// <summary>
       /// 
       /// </summary>
@@ -28,8 +34,8 @@ namespace Gate.SeaMathGatePadPlugin
          PpBody = PpConsoleView = ctr;
          ctr.PpIsUseDirectCommandsAction = true;
          PpSkinChildCtrlDispatcher = new InnerSkinDispatcher(this);
+         myNephews = this.MthGetNephewsAndMe();
       }
-
 
       public class Factory : GateDockWidgetFactory
       {
@@ -68,7 +74,7 @@ namespace Gate.SeaMathGatePadPlugin
             //avoid font is updated (default value courier new,12 is preserved)
             if (control is IConsoleControl cwc || control is UserControl)
             {
-               var fnt =  control.Font;
+               var fnt = control.Font;
 
                base.myUpdateWidgetControls(skin, control);
                control.Font = fnt;
@@ -80,6 +86,21 @@ namespace Gate.SeaMathGatePadPlugin
          }
       }
 
-      public Control PpConsoleView { get; }
+      public ConsoleControl PpConsoleView { get; }
+
+      protected override void myActionOnAnyFocusedChangeInApp(
+         ControlObservableFocusedAllForms sender, Control? oldFocusedControl, Control? focusedControl)
+      {
+         if (ReferenceEquals(focusedControl, this) ||
+            !(focusedControl is ScintillaExtension) && myNephews.ContainsRef(focusedControl))
+         {
+            PpConsoleView.MthBringToFront();
+            PpConsoleView.MthGetNephew<ScintillaExtension>().NnOrCrash().Focus();
+         }
+         else
+         {
+            base.myActionOnAnyFocusedChangeInApp(sender, oldFocusedControl, focusedControl);
+         }
+      }
    }
 }

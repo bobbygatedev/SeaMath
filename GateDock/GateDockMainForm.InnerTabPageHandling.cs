@@ -102,7 +102,7 @@ namespace Gate.Dock
                var dck_tab = myMakeFreshDocuTab();
 
                foreach (var ctr in widgetOrDocuTabs) { myRemoveVisitor.TryRemove(ctr); }
-               foreach (var ctr in widgetOrDocuTabs) { dck_tab.MthWidgetOrTabPageAdd(ctr); }
+               dck_tab.MthWidgetOrTabPageAdd(widgetOrDocuTabs);
                foreach (var ctr in widgetOrDocuTabs.OfType<GateDockTabPageCtrl>()) { ctr.PpMainFrm = MainForm; }
 
                if (docuTabState == GateDockTabStateEnum.docked)

@@ -33,9 +33,10 @@ namespace Gate.Dock.DockSkin
          public readonly Simple<Color> BackContentColor = new Simple<Color>(DefaultValues.BackContentColor);
          public readonly Simple<Color> BackWidgetColor = new Simple<Color>(DefaultValues.BackWidgetColor);
          public readonly Simple<Color> ForeColor = new Simple<Color>(DefaultValues.ForeColor);
-         public readonly Simple<Color> TabSelectedOnlyColor = new Simple<Color>(DefaultValues.TabSelectedOnlyColor);
+         public readonly Simple<Color> TabSelectedColor = new Simple<Color>(DefaultValues.TabSelectedColor);
+         public readonly Simple<Color> TabVisibleOnlyColor = new Simple<Color>(DefaultValues.TabVisibleOnlyColor);
          public readonly Simple<Color> WidgetSelectedColor = new Simple<Color>(DefaultValues.WidgetSelectedColor);
-         public readonly Simple<Color> WidgetUnselectedColor = new Simple<Color>(DefaultValues.WidgetUnselectedColor);
+         public readonly Simple<Color> WidgetVisibleOnlyColor = new Simple<Color>(DefaultValues.WidgetVisibleOnlyColor);
          public readonly Simple<Color> BorderColor = new Simple<Color>(DefaultValues.BorderColor);
          public readonly Simple<Color> DockingFrameBorderColor = new Simple<Color>(DefaultValues.DockingFrameBorderColor);
          public readonly Simple<Color> MenuBackColor = new Simple<Color>(DefaultValues.MenuBackColor);
@@ -66,9 +67,10 @@ namespace Gate.Dock.DockSkin
 
       public static class DefaultValues
       {
+         public readonly static Color TabSelectedColor = Color.FromArgb(0, 20, 160);
+         public readonly static Color TabVisibleOnlyColor = Color.Gray;
          public readonly static Color WidgetSelectedColor = Color.FromArgb(0, 40, 255);
-         public readonly static Color TabSelectedOnlyColor = Color.FromArgb(0, 20, 160);
-         public readonly static Color WidgetUnselectedColor = Color.Gray;
+         public readonly static Color WidgetVisibleOnlyColor = Color.Gray;
          public readonly static Color BorderColor = Color.FromArgb(50, 50, 50);
          public readonly static Color DockingFrameBorderColor = Color.Yellow;
          public readonly static Color ForeColor = Color.White;

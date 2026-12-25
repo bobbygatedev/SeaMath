@@ -40,6 +40,7 @@ namespace Gate.Dock.DockTab
          myLabelTitle.Text = "";
          CtrlCaption.Controls.Add(myLabelTitle);
          mySkinChildCtrlDispatcher = new GateDockTabCtrlSkinDispatcher(this);
+         PpSkinChildCtrlDispatcher = PpSkinChildCtrlDispatcher;
          CtrlTabbed.PpIsFixedTabHeightToUse = true;
          CtrlTabbed.PpFixedTabHeight =
             GateDockSkin.Constants.WIDGET_CAPTION_HEIGHT + GateDockSkin.Constants.WIDGET_DOCUTAB_BORDER;
@@ -81,20 +82,34 @@ namespace Gate.Dock.DockTab
          }
       }
 
+      public Color PpButtonBackColorVisibleOnly
+      { 
+         get => CtrlTabbed.PpButtonBackColorVisibleOnly; 
+         set => CtrlTabbed.PpButtonBackColorVisibleOnly = value; 
+      }
+
+      public Color PpButtonForeColorVisibleOnly
+      {
+         get => CtrlTabbed.PpButtonForeColorVisibleOnly;
+         set => CtrlTabbed.PpButtonForeColorVisibleOnly = value;
+      }
+
+      public Color PpButtonBackColorSelected
+      {
+         get => CtrlTabbed.PpButtonBackColorSelected;
+         set => CtrlTabbed.PpButtonBackColorSelected = value;
+      }
+
+      public Color PpButtonForeColorSelected
+      {
+         get => CtrlTabbed.PpButtonForeColorSelected;
+         set => CtrlTabbed.PpButtonForeColorSelected = value;
+      }
+
       private void MainFrm_OnTabPageCurrentChanged(object? sender, Control? newTopLevelPage)
       {
-         var vis_col = PpSkin != null ? PpSkin.Params.WidgetSelectedColor.Value : GateDockSkin.DefaultValues.WidgetSelectedColor;
-         var tab_sel_onl = PpSkin != null ? PpSkin.Params.TabSelectedOnlyColor.Value : GateDockSkin.DefaultValues.TabSelectedOnlyColor;
-         var not_sel_col = PpSkin != null ? PpSkin.Params.WidgetUnselectedColor.Value : GateDockSkin.DefaultValues.WidgetUnselectedColor;
-
-         if (PpIsSelected)
+         if (!PpIsSelected)
          {
-            CtrlTabbed.PpButtonBackColorVisible = vis_col;
-            CtrlTabbed.PpButtonBackColorSelected = tab_sel_onl;
-         }
-         else
-         {
-            CtrlTabbed.PpButtonBackColorVisible = PpIsSelected ? vis_col : not_sel_col;
             CtrlTabbed.MthClearMultiSelection();
          }
 
@@ -224,8 +239,6 @@ namespace Gate.Dock.DockTab
             but.PpMenuDropDown = new ExtendedMenuDropDown();
             but.PpMenuDropDown.PpCmdMenuRef = PpPageButtonCmdMenuRef;
          }
-
-         PpSkin = PpSkin;//refreshes skin
       }
 
       /// <summary>

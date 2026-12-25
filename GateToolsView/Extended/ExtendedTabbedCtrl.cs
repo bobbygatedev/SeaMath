@@ -1,4 +1,6 @@
 ﻿using Gate.Tools;
+using Gate.Tools.Extensions;
+using Gate.ToolsView.ControlObserve;
 using Gate.ToolsView.Dockable;
 using System.Data;
 using System.Windows.Forms.Layout;
@@ -49,6 +51,7 @@ namespace Gate.ToolsView.Extended
       public event OnAskForTabCloseHandler? OnAskForTabClose;
 
       private readonly List<InnerControlHolder> myListControlHolder = new List<InnerControlHolder>();
+      private readonly InnerFocusHandler myFocusHandler;
       private int myTabVisibleIdx = -1;
       private ButtonsPosEnum myButtonsPos = ButtonsPosEnum.down;
       private bool myHasCloseButton = false;
@@ -80,6 +83,19 @@ namespace Gate.ToolsView.Extended
       {
          InitializeComponent();
          SetStyle(ControlStyles.ResizeRedraw, true);
+         myFocusHandler = new InnerFocusHandler(this);
+      }
+
+      private class InnerFocusHandler : ControlObservableFocused
+      {
+         public InnerFocusHandler(Control parentControl) : base(parentControl) { }
+
+         protected override void myActionOnIsFocusedChanged(Control? observable, Control? focusedControl, bool isSelected)
+         {
+            base.myActionOnIsFocusedChanged(observable, focusedControl, isSelected);
+
+            observable.ConvertOrCrash<ExtendedTabbedCtrl>().myActionOnFocusChange();
+         }
       }
 
       private class InnerLayoutEngine : LayoutEngine
@@ -94,23 +110,6 @@ namespace Gate.ToolsView.Extended
                var but = cth.Button;
 
                cth.Control.Visible = par.myListControlHolder.IndexOf(cth) == par.PpTabVisibleIdx;
-
-               if (par.myListControlHolder.IndexOf(cth) == par.PpTabVisibleIdx)
-               {
-                  but.ForeColor = par.PpButtonForeColorVisible;
-                  but.BackColor = par.PpButtonBackColorVisible;
-               }
-               else if (par.PpTabsSelected.Contains(cth.Control))
-               {
-                  but.ForeColor = par.PpButtonForeColorSelected;
-                  but.BackColor = par.PpButtonBackColorSelected;
-               }
-               else
-               {
-                  but.ForeColor = par.ForeColor;
-                  but.BackColor = par.BackColor;
-               }
-
                but.Margin = new Padding();
 
                if (par.PpIsFixedTabHeightToUse)
@@ -125,7 +124,6 @@ namespace Gate.ToolsView.Extended
             var dr = par.DisplayRectangle;
 
             par.CtrlFlowLayoutPanel.Width = dr.Width;
-            par.CtrlFlowLayoutPanel.PerformLayout();
             par.CtrlFlowLayoutPanel.Height = par.CtrlFlowLayoutPanel.Controls.Count > 0 ?
                   par.CtrlFlowLayoutPanel.Controls.Cast<Control>().Max(c => c.Bottom) :
                   Math.Min(20, par.PpFixedTabHeight);
@@ -171,9 +169,11 @@ namespace Gate.ToolsView.Extended
 
          public Control Control { get; private set; }
 
-         public DockableTabbedCtrlSelectButtonCtrl Button { get; private set; }
+         public DockableTabbedCtrlSelectButtonCtrl Button { get; }
 
          public DockStyle SaveDockState { get; }
+
+         public override string ToString() => Button.PpText ?? "No text button";
       }
 
       /// <summary>
@@ -229,7 +229,7 @@ namespace Gate.ToolsView.Extended
       /// <br>while user keep CTRL pressed, tabs becoming visible are enqueued to selected tab array.</br>
       /// <br>otherwise array includes visible tab only.</br> 
       /// </summary>
-      public Control[] PpTabsSelected { get; private set; } = new Control[0];
+      public Control[] PpTabsSelected { get; private set; } = [];
 
       /// <summary>
       /// Array of control tabs.
@@ -244,7 +244,7 @@ namespace Gate.ToolsView.Extended
       /// <summary>
       ///  button back color when visible.
       /// </summary>
-      public Color PpButtonBackColorVisible
+      public Color PpButtonBackColorVisibleOnly
       {
          get => myButtonBackColorVisible;
          set
@@ -255,9 +255,9 @@ namespace Gate.ToolsView.Extended
       }
 
       /// <summary>
-      ///  button foreground color when visible.
+      /// Button foreground color when visible.
       /// </summary>
-      public Color PpButtonForeColorVisible
+      public Color PpButtonForeColorVisibleOnly
       {
          get => myButtonForeColorVisible;
          set
@@ -268,12 +268,12 @@ namespace Gate.ToolsView.Extended
       }
 
       /// <summary>
-      ///  button back color when selected.
+      /// Button back color when selected.
       /// </summary>
       public Color PpButtonBackColorSelected
       {
          get => myButtonBackColorSelected;
-         set 
+         set
          {
             myButtonBackColorSelected = value;
             PerformLayout();
@@ -314,7 +314,7 @@ namespace Gate.ToolsView.Extended
       }
 
       /// <summary>
-      /// Clears multiselcetion ie set selected tabs to {visible tab}.
+      /// Clears multiselection ie set selected tabs to {visible tab}.
       /// </summary>
       public void MthClearMultiSelection()
       {
@@ -348,7 +348,7 @@ namespace Gate.ToolsView.Extended
          }
          else
          {
-            PpTabsSelected = PpTabVisible != null ? new Control[] { PpTabVisible } : new Control[0];
+            PpTabsSelected = PpTabVisible != null ? [PpTabVisible] : [];
          }
 
          PerformLayout();
@@ -422,8 +422,41 @@ namespace Gate.ToolsView.Extended
       /// <exception cref="System.IndexOutOfRangeException"></exception>
       public DockableTabbedCtrlSelectButtonCtrl MthGetButton(Control control) => PpTabButtons[PpTabs.ToList().IndexOf(control)];
 
-      protected virtual void myActionSelectedTabChanged(object? sender, int newTabIdx) => 
-         OnSelectedTabChanged?.Invoke(sender, newTabIdx, newTabIdx != -1 ? myListControlHolder[newTabIdx].Control : null);
+      protected virtual void myActionOnFocusChange()
+      {
+         var is_sel = myFocusHandler.IsSelected;
+         var hld_vis = myListControlHolder.FirstOrDefault(h => ReferenceEquals(h.Control, PpTabVisible));
+         var hld_oth = myListControlHolder.Except([hld_vis]).ToArray();
+
+         if (hld_vis != null)
+         {
+            hld_vis.Button.ForeColor = is_sel ? PpButtonForeColorSelected : PpButtonForeColorVisibleOnly;
+            hld_vis.Button.BackColor = is_sel ? PpButtonBackColorSelected : PpButtonBackColorVisibleOnly;
+         }
+
+         foreach (var cth in hld_oth.Nn())
+         {
+            var but = cth.Button;
+
+            //set as control fore/background color
+            but.ForeColor = ForeColor;
+            but.BackColor = BackColor;
+         }
+      }
+
+      /// <summary>
+      /// Action 
+      /// </summary>
+      /// <param name="sender"></param>
+      /// <param name="newTabIdx"></param>
+      protected virtual void myActionSelectedTabChanged(object? sender, int newTabIdx)
+      {
+         var new_tab = newTabIdx != -1 ? myListControlHolder[newTabIdx].Control : null;
+
+         new_tab?.Focus();
+         myActionOnFocusChange();
+         OnSelectedTabChanged?.Invoke(sender, newTabIdx, new_tab);
+      }
 
       private void Button_OnAskForDragging(object? sender)
       {
@@ -444,7 +477,7 @@ namespace Gate.ToolsView.Extended
          }
       }
 
-      private void Button_OnAskForSelect(object? sender) => 
+      private void Button_OnAskForSelect(object? sender) =>
          myDoSetTabVisibleIdx(
             myListControlHolder.IndexOf(myListControlHolder.First(h => h.Button == sender)),
             ModifierKeys == Keys.Control);
