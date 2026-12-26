@@ -641,18 +641,25 @@ namespace Gate.Dock.DockDocu
                            indicator.LineStart, indicator.ColStart, indicator.Len);
 
       /// <summary>
-      /// Causes update of PpTitle. 
+      /// Causes update of <see cref="PpDocuName"/>.
       /// </summary>
       /// <param name="sender"></param>
       /// <param name="e"></param>
       private void CtrlText_OnSavePointLeft(object? sender, EventArgs e) => PpDocuName = PpDocuName;
 
       /// <summary>
-      /// Causes update of PpTitle. 
+      /// Causes update of <see cref="PpDocuName"/>.
       /// </summary>
       /// <param name="sender"></param>
       /// <param name="e"></param>
       private void CtrlText_OnSavePointReached(object? sender, EventArgs e) => PpDocuName = PpDocuName;
+
+      /// <summary>
+      /// Causes update of <see cref="PpDocuName"/>.
+      /// </summary>
+      /// <param name="sender"></param>
+      /// <param name="e"></param>
+      private void CtrlText_OnEncodingChange(object sender, EventArgs e) => PpDocuName = PpDocuName;
 
       private void CtrlText_DragDrop(object? sender, DragEventArgs e)
       {

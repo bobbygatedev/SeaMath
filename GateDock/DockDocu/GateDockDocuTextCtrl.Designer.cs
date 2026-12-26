@@ -64,6 +64,7 @@ namespace Gate.Dock.DockDocu
          this.CtrlText.TabIndex = 0;
          this.CtrlText.OnSavePointLeft += new System.EventHandler<System.EventArgs>(this.CtrlText_OnSavePointLeft);
          this.CtrlText.OnSavePointReached += new System.EventHandler<System.EventArgs>(this.CtrlText_OnSavePointReached);
+         this.CtrlText.OnEncodingChange += CtrlText_OnEncodingChange;
          this.CtrlText.DragDrop += new System.Windows.Forms.DragEventHandler(this.CtrlText_DragDrop);
          this.CtrlText.DragEnter += new System.Windows.Forms.DragEventHandler(this.CtrlText_DragEnter);
          // 

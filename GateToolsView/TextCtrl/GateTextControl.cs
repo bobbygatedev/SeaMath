@@ -799,10 +799,11 @@ namespace Gate.ToolsView.TextCtrl
             {
                myEncoding = value;
                myUpdateThread.Enqueue(InnerUpdateThread.FlagsType.selection);// updates label
-               OnEncodingChange?.Invoke(this, EventArgs.Empty);
-               PpEncodingInfo = GateTextEncodingCatalog.All.FirstOrDefault(ei => myEncodeComparer.Compare(ei.Encoding, myEncoding) == 0);
+               PpEncodingInfo = GateTextEncodingCatalog.All.FirstOrDefault(
+                  ei => myEncodeComparer.Compare(ei.Encoding, myEncoding) == 0);
                myIsEncodingChanged = true;
-               PpScintilla.SetAsModified();
+               //PpScintilla.SetAsModified();//tododo
+               OnEncodingChange?.Invoke(this, EventArgs.Empty);
             }
          }
       }
@@ -1323,7 +1324,9 @@ namespace Gate.ToolsView.TextCtrl
          PpScintilla.EolMode = myToScintillaEol(myNewLineType);
          PpScintilla.SetSavePoint();
          PpScintilla.EmptyUndoBuffer();
+         myUpdateThread.Enqueue(InnerUpdateThread.FlagsType.selection);// updates label
       }
+
       public void MthSaveFile(string path)
       {
          try
