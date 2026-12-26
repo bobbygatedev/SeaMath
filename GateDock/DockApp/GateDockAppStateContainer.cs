@@ -20,6 +20,8 @@ namespace Gate.Dock.DockApp
 
          public readonly Simple<bool> AreLineNumberActive = new Simple<bool>(true);
 
+         public readonly Simple<bool> IsCtrlTabForWidgetAlso = new Simple<bool>(false);
+
          public readonly Simple<string> LastFileDir = new Simple<string>("", @"c:\");
 
          public readonly TextSearchParamRecord SearchParamRepo = new TextSearchParamRecord();

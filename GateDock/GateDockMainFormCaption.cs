@@ -35,7 +35,7 @@ namespace Gate.Dock
             }
          }
 
-         protected override void myUpdate(GateDockSkin skin, Control control) => myUpdateVisitor.Visit(skin, (dynamic)control);
+         protected override void myUpdate(GateDockSkin? skin, Control control) => myUpdateVisitor.Visit(skin, (dynamic)control);
       }
 
       /// <summary>

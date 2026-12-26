@@ -23,7 +23,7 @@ namespace Gate.Dock.DockDocu
          }
       }
 
-      protected override void myUpdate(GateDockSkin skin, Control control) => myUpdateVisitor.Visit(skin, (dynamic)control);
+      protected override void myUpdate(GateDockSkin? skin, Control control) => myUpdateVisitor.Visit(skin, (dynamic)control);
    }
 }
 

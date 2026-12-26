@@ -30,9 +30,11 @@ namespace Gate.Dock.DockWidget
       {
          public SkinChildCtrlDispatcher(GateDockWidgetGroupCtrl parent) : base(parent) { }
 
-         protected override void myUpdate(GateDockSkin skin, Control control)
+         protected override void myUpdate(GateDockSkin? skin, Control control)
          {
             var ctr = control as ExtendedTabbedCtrl;
+
+            skin = skin.NnOrCrash();
 
             control.BackColor = skin.Params.BackFrameColor.Value;
             control.ForeColor = skin.Params.ForeColor.Value;

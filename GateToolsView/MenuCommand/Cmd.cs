@@ -221,7 +221,7 @@ namespace Gate.ToolsView.MenuCommand
       public void RemoveAssociation(ICmdControlAssociation cmdControlAssociation) => myListAssociation.Remove(cmdControlAssociation);
 
       /// <summary>
-      /// Create an action, whose effect is synchornize check with simple boolean param.
+      /// Create an action, whose effect is synchronize check with simple boolean param.
       /// </summary>
       /// <param name="boolAppParam"></param>
       public void AssociateBooleanParamToCheck(AppParam.Simple<bool> boolAppParam)

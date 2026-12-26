@@ -1,7 +1,6 @@
 ﻿using Gate.Dock.DockApp;
 using Gate.Dock.DockAppWidgets;
 using Gate.Dock.DockDocu;
-using Gate.Dock.DockTab;
 using Gate.Tools.Extensions;
 using Gate.Tools.Text.Encode;
 using Gate.ToolsView.AppParams;

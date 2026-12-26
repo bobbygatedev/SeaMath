@@ -1,4 +1,5 @@
 ﻿using Gate.Dock.DockSkin;
+using Gate.Tools.Extensions;
 using Gate.ToolsView.Extended;
 using System.Data;
 using System.Reflection;
@@ -47,14 +48,14 @@ namespace Gate.Dock.DockWidget
          typeof(GateDockWidgetCtrl).GetFields(BindingFlags.NonPublic | BindingFlags.Instance).
          Where(f => f.FieldType.IsSubclassOf(typeof(Control))).ToArray();
 
-      protected sealed override void myUpdate(GateDockSkin skin, Control control)
+      protected sealed override void myUpdate(GateDockSkin? skin, Control control)
       {
          var wdg = RootControl as GateDockWidgetCtrl;
          //is a control inserted in UserControl designer of 'GateDockWidgetCtrl'.
          var is_in_dsn_dcl = myGateDockWidgetFields.Any(f => f.GetValue(wdg) == control);
 
          if (is_in_dsn_dcl) { base.myUpdate(skin, control); }
-         else { myUpdateWidgetControls(skin, control); }
+         else { myUpdateWidgetControls(skin.NnOrCrash(), control); }
       }
 
       protected virtual void myUpdateWidgetControls(GateDockSkin skin, Control control) =>
