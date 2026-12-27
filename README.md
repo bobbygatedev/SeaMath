@@ -1,21 +1,63 @@
-# SEAMATH 
+# SeaMath
 
-a mathematics assist development environment based on SEA
+**A C language extension, an interpreter, and an integrated text editing environment.**
 
-# What is SEA 
- an extension of C language allowing vectorialisation and direct variable instanciate (eg a = 2, v= {1,2}) 
+SeaMath is an extensible development ecosystem built around **GateCLang**, a C#-based interpreter, combining C programming, dynamic vectorization, and an integrated editing environment.
 
-# List of projects
-- GateCLang:    project for management of C/(C++ planned) source code.
-- GateDock:     Dockable widget base assembly based on Windows Forms.
-   - GatePad a text editor based on Scintilla\Scintilla.NET\GateDock 
-- GateTools:    Base tool library shared among all projects.
-- Scintilla:    Customisation of https://www.scintilla.org/SciTE.html source code.
-- ScintillaNet: Customisation of https://github.com/jacobslusser/ScintillaNET
-- SeaChecks     coding rule checker base on GateCLang
-- SeaMath:      script oriented language suitable for Mathematics (based on GateCLang)
+## The Ecosystem
 
-## Compilation instructions:
-  - open SeaMath.sln on repository root
-  - select GatePad as sturtup project and compile
-  - launch GatePad (includes seamath as a plug-in) 
+### SeaMath – Extend C with Vectorization
+
+SeaMath extends familiar C syntax with dynamic vector operations through the `sea` type.
+
+- C-compatible syntax and standard library support.
+- Dynamic vectorization and runtime type validation.
+- Seamless integration of native C and C# modules.
+
+### GateCLang – The Interpreter Engine
+
+A full C#-based interpreter providing the language infrastructure behind SeaMath.
+
+- Extensible language architecture.
+- Runtime interpretation and type handling.
+- Support for custom modules and language extensions.
+
+### GatePad – The Editing Environment
+
+A dedicated text editing environment designed to support development within the SeaMath ecosystem.
+
+- Syntax-aware source code editing.
+- Extensible plugin architecture.
+- Integration with SeaMath and GateCLang tools.
+
+## Example
+
+```c
+// Scalar operations
+x = 2;
+y = 3;
+z = x + y;
+
+// Dynamic vector operations
+x = {1, 2, 3};
+y = {4, 5, 6};
+
+z = x + y;
+```
+
+When vector values are involved, operations are automatically evaluated as vector operations.
+
+## Architecture
+
+- **SeaMath** – The language extension and vectorization capabilities.
+- **GateCLang** – The C# interpreter and language infrastructure.
+- **GatePad** – The integrated text editing environment.
+- **Native Modules** – Extend functionality using C and C#.
+
+## Getting Started
+
+Clone the repository and follow the build instructions provided in the project.
+
+## License
+
+See [LICENSE](LICENSE) for licensing information.
