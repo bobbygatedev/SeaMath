@@ -263,7 +263,7 @@ namespace Gate.Dock.DockAppMenu
       {
          cmdMenu.Commands[CMD_VIEW_LINE_NUMBER].AssociateBooleanParamToCheck(App.StateContainer.Params.AreLineNumberActive);
 
-         App.MainForm.OnTabPageCurrentChanged += MainForm_OnTabPageCurrentChanged; 
+         App.MainForm.OnTabPageCurrentChanged += MainForm_OnTabPageCurrentChanged;
       }
 
       public class SubMenuEncodingBuilder : GateTextEncodingMenuBuilder
@@ -276,7 +276,7 @@ namespace Gate.Dock.DockAppMenu
 
          protected override void myActionOnEncodingInfoChange(GateTextEncodingInfo? encodingInfo)
          {
-            if (myDocuText != null)
+            if (myDocuText != null && encodingInfo?.Encoding != null)
             {
                myDocuText.Encoding = encodingInfo.NnOrCrash().Encoding;
             }
@@ -293,8 +293,8 @@ namespace Gate.Dock.DockAppMenu
          {
             myDocuText = newTopLevelPage as IGateDockDocuText;
             Object.NnOrCrash().AllCmds.IsEnableAll = myDocuText != null;
-            EncodingInfo = GateTextEncodingCatalog.All.FirstOrDefault(ei =>  
-               myEncodeComparer.Compare(ei.Encoding,  myDocuText?.Encoding)==0);
+            EncodingInfo = GateTextEncodingCatalog.All.FirstOrDefault(ei =>
+               myEncodeComparer.Compare(ei.Encoding, myDocuText?.Encoding) == 0);
          }
       }
 

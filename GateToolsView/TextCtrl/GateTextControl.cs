@@ -1456,13 +1456,13 @@ namespace Gate.ToolsView.TextCtrl
          return pos == null ? -1 : pos.Line;
       }
 
-      public TxtPos? MthGetTxtPos(int index)
+      public TxtPos MthGetTxtPos(int index)
       {
          var ln_its = PpLineIntervals;
          var ln_lst = ln_its.LastOrDefault();
 
-         if (index == 0) { return new TxtPos(1, 1); }
-         else if (index < 0 || ln_its.Length == 0 || index > ln_lst.To + 1) { return null; }
+         if (ln_its.Length == 0 || index <= 0) { return new TxtPos(1, 1); }
+         else if (index >= ln_lst.To + 1) { return new TxtPos(ln_its.Length, ln_lst.To + 1); }
          else
          {
             for (var i = 0; i < ln_its.Length - 1; i++)
