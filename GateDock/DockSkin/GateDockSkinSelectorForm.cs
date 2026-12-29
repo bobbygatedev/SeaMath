@@ -141,7 +141,8 @@ namespace Gate.Dock.DockSkin
          Show(mainForm);
       }
 
-      protected override void OnClosing(CancelEventArgs e)
+
+      protected override void OnFormClosing(FormClosingEventArgs e)
       {
          if (!myIsAccepting && myIsDefaultChanged)
          {
@@ -160,7 +161,7 @@ namespace Gate.Dock.DockSkin
             }
          }
 
-         base.OnClosing(e);
+         base.OnFormClosing(e);
       }
 
       private ListViewItem myDoAddSkinToList(GateDockSkin skin)

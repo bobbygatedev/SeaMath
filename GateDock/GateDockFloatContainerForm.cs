@@ -6,7 +6,6 @@ using Gate.ToolsView.ControlFeature.Extensions;
 using Gate.ToolsView.ControlObserve;
 using Gate.ToolsView.Extended;
 using Gate.ToolsView.Extensions;
-using System.ComponentModel;
 using static Gate.ToolsView.ControlFeature.FormFeatureCustomCaptionResizeAndTrack;
 
 namespace Gate.Dock
@@ -147,12 +146,13 @@ namespace Gate.Dock
       public void MthStartTracking(Point? captionRelLocation = null) =>
          myFormFeatureCustomCaptionResizeAndTrack.TrackStart(captionRelLocation);
 
-      protected override void OnClosing(CancelEventArgs e)
+      protected override void OnFormClosing(FormClosingEventArgs e)
       {
          if (PpAssociatedWidget != null) { PpAssociatedWidget.Parent = null; }
 
          Owner = null;
-         base.OnClosing(e);
+
+         base.OnFormClosing(e);
       }
 
       protected virtual void myDoActionOnTrackingEnd(object? sender, bool isByEscape) => OnTrackingEnd?.Invoke(this, isByEscape);

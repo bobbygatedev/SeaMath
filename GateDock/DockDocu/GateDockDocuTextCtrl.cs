@@ -169,7 +169,7 @@ namespace Gate.Dock.DockDocu
             }
          }
 
-         protected override void myUpdate(GateDockSkin skin, Control control)
+         protected override void myUpdate(GateDockSkin? skin, Control control)
          {
             if (myTextControlHierarchy.Contains(control)) { myUpdateVisitor.Visit(Skin, (dynamic)control); }
             else { base.myUpdate(skin, control); }

@@ -2,7 +2,6 @@
 using Gate.ToolsView.ControlFeature;
 using Gate.ToolsView.ControlFeature.Extensions;
 using Gate.ToolsView.Extensions;
-using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
 namespace Gate.ToolsView.Extended
@@ -252,19 +251,19 @@ namespace Gate.ToolsView.Extended
          }
       }
 
-      protected override void OnClosing(CancelEventArgs e)
+      protected override void OnFormClosing(FormClosingEventArgs e)
       {
          myFeatureBorder.BorderColor = Color.Transparent;
          Refresh();
 
-         base.OnClosing(e);
+         base.OnFormClosing(e);
       }
 
-      protected override void OnClosed(EventArgs e)
+      protected override void OnFormClosed(FormClosedEventArgs e)
       {
          PpAssociatedControl = null;
 
-         base.OnClosed(e);
+         base.OnFormClosed(e);
       }
    }
 }
