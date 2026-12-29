@@ -79,6 +79,7 @@ namespace Gate.Dock.DockApp
          new GateDockCtrlFactoryDocuCSharp(),
          new GateDockCtrlFactoryDocuAda(),
          new GateDockCtrlFactoryDocuXml(),
+         new GateDockBinaryDocuFactory(),
          new GateDockCtrlFactoryDocuImageReader()}.
             Concat((PlugInManager?.DetectedPlugInClasses ?? []).
             SelectMany(p => p.DocuFactories)).
