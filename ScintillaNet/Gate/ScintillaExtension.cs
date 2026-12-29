@@ -46,6 +46,7 @@ namespace ScintillaNET.Gate
       public static string? LexerNameFromID(int lexerId) => myLexerNameFromIDHandler != null ?
          Marshal.PtrToStringAnsi(myLexerNameFromIDHandler(lexerId)) : null;
 
+      [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
       public new Lexer Lexer
       {
          get => myLexer;
